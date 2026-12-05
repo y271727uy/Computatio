@@ -92,16 +92,19 @@ public final class BoundedCycleSolver implements CycleSolver {
             throws InterruptedException {
         if (!(cancellation instanceof PlanningBudget)) cancellation = new PlanningBudget(cancellation);
         cancellation.checkpoint();
+        List<CycleSolveDiagnostic> carried = new ArrayList<>();
         try {
-            return run(net, limits == null ? CycleSolveLimits.DEFAULT : limits, cancellation);
+            return run(net, limits == null ? CycleSolveLimits.DEFAULT : limits, cancellation, carried);
         } catch (CycleMemoryBudget.Exhausted exhausted) {
-            return CycleSolution.failure(CycleSolveStatus.UNKNOWN_BUDGET,
-                CycleSolveDiagnostic.Code.MEMORY_BUDGET_EXHAUSTED, exhausted.getMessage());
+            // Keep what earlier stages found out: the memory cap is often only where an exhausted solve stopped.
+            carried.add(new CycleSolveDiagnostic(CycleSolveDiagnostic.Code.MEMORY_BUDGET_EXHAUSTED,
+                exhausted.getMessage()));
+            return CycleSolution.failure(CycleSolveStatus.UNKNOWN_BUDGET, carried, CycleSolveMetrics.NONE);
         }
     }
 
-    private CycleSolution run(CycleNet net, CycleSolveLimits limits, Cancellation cancellation)
-            throws InterruptedException {
+    private CycleSolution run(CycleNet net, CycleSolveLimits limits, Cancellation cancellation,
+            List<CycleSolveDiagnostic> carried) throws InterruptedException {
         CycleMemoryBudget memory = new CycleMemoryBudget(maxMemoryBytes);
         Object prepared = prepare(net, limits, cancellation, memory);
         if (prepared instanceof CycleSolution rejected) {
@@ -180,8 +183,15 @@ public final class BoundedCycleSolver implements CycleSolver {
             diagnostics.add(new CycleSolveDiagnostic(CycleSolveDiagnostic.Code.STATIC_CYCLE_CONTRACT_UNAVAILABLE,
                 "Exact circuit algebra is unavailable for: " + contracts + "; using bounded marking search"));
         } else if (equationBudgetExhausted || balance.status() == CycleStateEquation.Status.UNKNOWN) {
-            diagnostics.add(new CycleSolveDiagnostic(CycleSolveDiagnostic.Code.STATE_EQUATION_BUDGET,
-                "No executable full-order certificate was obtained; marking search verifies reachability under the remaining resource budget"));
+            CycleSolveDiagnostic budget = new CycleSolveDiagnostic(CycleSolveDiagnostic.Code.STATE_EQUATION_BUDGET,
+                (!equationBudgetExhausted ? "Exact material balance returned no verdict"
+                    : balance.counts() != null
+                        ? "Material balance found a firing vector, but building its execution order exhausted the"
+                            + " stage's work slice"
+                        : "Exact material balance exhausted the stage's work slice")
+                    + "; marking search verifies reachability under the remaining resource budget");
+            diagnostics.add(budget);
+            carried.add(budget);
         }
 
         CycleSolution deadlock = emptySiphonDeadlock(model, recipeCircuits, equation, diagnostics,
@@ -768,6 +778,17 @@ public final class BoundedCycleSolver implements CycleSolver {
     private static List<BatchFiring> equationWitness(Model model, PlannerAmount[] counts,
             Cancellation cancellation, CycleMemoryBudget memory, boolean materialReport,
             PlannerAmount[] startingStock, boolean growBatches) throws InterruptedException {
+        if (!materialReport && !growBatches) {
+            List<BatchFiring> proportional = proportionalWitness(model, counts, startingStock, cancellation, memory);
+            if (proportional != null) return proportional;
+        }
+        return greedyWitness(model, counts, cancellation, memory, materialReport, startingStock, growBatches);
+    }
+
+    /** Fires every transition as far as the marking allows, compressing each lap that can safely repeat. */
+    private static List<BatchFiring> greedyWitness(Model model, PlannerAmount[] counts,
+            Cancellation cancellation, CycleMemoryBudget memory, boolean materialReport,
+            PlannerAmount[] startingStock, boolean growBatches) throws InterruptedException {
         PlannerAmount[] remaining = counts.clone(), marking = startingStock.clone();
         List<BatchFiring> witness = new ArrayList<>();
         while (true) {
@@ -825,6 +846,144 @@ public final class BoundedCycleSolver implements CycleSolver {
                 marking[k] = marking[k].max(needed);
             }
         }
+    }
+
+    /** Below this many firings the greedy lap construction is already cheap; keep its exact behaviour. */
+    private static final long PROPORTIONAL_MIN_FIRINGS = 1L << 16;
+    /** Passes over the transitions allowed to complete one quota lap before that lap size is abandoned. */
+    private static final int PROPORTIONAL_LAP_PASSES = 8;
+    /** Upper bound on proportional blocks; each normally covers at least half of what is left. */
+    private static final int PROPORTIONAL_MAX_BLOCKS = 256;
+    /** Backward suffix inspected by one {@link #accelerateRecipeCircuit} call; keeps the greedy fallback linear. */
+    private static final int ACCELERATE_SCAN_LIMIT = 256;
+
+    private record QuotaLap(List<BatchFiring> batches, PlannerAmount[] marking) {}
+
+    /** One block: a verified lap of {@code quota} repeated {@code laps} times in total. */
+    private record ProportionalBlock(List<BatchFiring> batches, PlannerAmount[] marking, PlannerAmount[] fired,
+            PlannerAmount covered) {}
+
+    /**
+     * Executes a large firing vector as a short sequence of repeated, proportionally scaled laps.
+     *
+     * <p>The greedy construction fires every transition as far as stock allows. Where several transitions draw on a
+     * shared intermediate, the first one drains it and every later lap fires a handful of units; those laps never
+     * repeat and each one rescans the growing witness, so the work grows with the square of the firing count. A lap
+     * that runs {@code remaining / L} of every transition keeps the vector's proportions instead, and one verified
+     * lap compresses into a single repeated run.
+     *
+     * <p>A lap usually needs more of a shared intermediate than it nets away, so when the vector spends most of that
+     * stock no fixed lap size repeats to the very end. Each block therefore repeats its lap as often as the current
+     * marking safely allows and the next block continues from the resulting marking with what is left, normally
+     * covering at least half of it. The final small remainder uses the greedy construction, which is cheap at that
+     * size. The result must replay from {@code start} without any seed and fire exactly {@code counts}; otherwise
+     * {@code null} leaves the greedy construction of the whole vector, and its seed proposals, unchanged.
+     */
+    private static List<BatchFiring> proportionalWitness(Model model, PlannerAmount[] counts, PlannerAmount[] start,
+            Cancellation cancellation, CycleMemoryBudget memory) throws InterruptedException {
+        if (!supportsRecipeCircuits(model)) return null;
+        for (PlannerAmount count : counts) if (count.signum() < 0) return null;
+        PlannerAmount threshold = PlannerAmount.of(PROPORTIONAL_MIN_FIRINGS);
+        if (total(counts).compareTo(threshold) < 0) return null;
+        PlannerAmount[] remaining = counts.clone(), marking = start.clone();
+        List<BatchFiring> witness = new ArrayList<>();
+        // Every retained step is charged as it joins the witness, exactly as the greedy construction does, so a long
+        // tail stops at the memory cap instead of exhausting the heap. A rejected attempt returns its charge: the
+        // greedy construction then rebuilds the whole vector and charges its own steps.
+        long retainedBefore = memory.retainedBytes();
+        for (int blocks = 0; blocks < PROPORTIONAL_MAX_BLOCKS && total(remaining).compareTo(threshold) >= 0;
+                blocks++) {
+            ProportionalBlock block = proportionalBlock(model, marking, remaining, cancellation);
+            if (block == null) break;
+            for (BatchFiring firing : block.batches()) {
+                memory.retain(64L + CycleMemoryBudget.integerBytes(firing.exactCount()));
+                witness.add(firing);
+            }
+            marking = block.marking();
+            for (int t = 0; t < remaining.length; t++) remaining[t] = remaining[t].subtract(block.fired()[t]);
+        }
+        if (witness.isEmpty()) return null;
+        if (!isZero(remaining)) {
+            // Usually a small remainder; when blocks stop early it can be long, and it shares the caller's cap.
+            List<BatchFiring> tail = greedyWitness(model, remaining, cancellation, memory, false, marking, false);
+            if (tail == null) {
+                memory.release(memory.retainedBytes() - retainedBefore);
+                return null;
+            }
+            witness.addAll(tail);
+        }
+        // Accept only a witness that the solver's own replay runs from the captured stock, unchanged.
+        Simulation replay = simulate(model, start, witness);
+        if (!replay.lazySeed.isEmpty() || !Arrays.equals(summarize(model, witness).counts, counts)) {
+            memory.release(memory.retainedBytes() - retainedBefore);
+            return null;
+        }
+        return witness;
+    }
+
+    /**
+     * Among lap counts {@code L = 2, 4, 8, ...}, the block whose repeated {@code remaining / L} lap covers the most
+     * firings from {@code marking}. Stops at the first block covering at least half of {@code remaining}.
+     */
+    private static ProportionalBlock proportionalBlock(Model model, PlannerAmount[] marking, PlannerAmount[] remaining,
+            Cancellation cancellation) throws InterruptedException {
+        PlannerAmount two = PlannerAmount.of(2L), total = total(remaining), largest = PlannerAmount.ZERO;
+        for (PlannerAmount count : remaining) largest = largest.max(count);
+        ProportionalBlock best = null;
+        for (PlannerAmount laps = two; laps.compareTo(largest) <= 0; laps = laps.multiply(two)) {
+            cancellation.checkpoint();
+            PlannerAmount[] quota = new PlannerAmount[remaining.length];
+            for (int t = 0; t < remaining.length; t++) quota[t] = remaining[t].divide(laps);
+            if (isZero(quota)) break;
+            QuotaLap lap = quotaLap(model, marking, quota, cancellation);
+            if (lap == null || lap.batches().isEmpty()) continue;
+            List<BatchFiring> batches = new ArrayList<>(lap.batches());
+            PlannerAmount[] after = lap.marking();
+            CircuitSummary summary = summarizePlain(model, batches, 0, batches.size());
+            PlannerAmount extra = safeRepetitions(model, after, summary, laps.subtract(PlannerAmount.ONE));
+            if (extra.signum() > 0) {
+                repeatTail(batches, 0, extra);
+                after = applyCircuit(model, after, summary.repeated(extra));
+            }
+            PlannerAmount repeats = extra.add(PlannerAmount.ONE);
+            PlannerAmount[] fired = new PlannerAmount[quota.length];
+            for (int t = 0; t < quota.length; t++) fired[t] = quota[t].multiply(repeats);
+            PlannerAmount covered = total(fired);
+            if (best == null || covered.compareTo(best.covered()) > 0) {
+                best = new ProportionalBlock(batches, after, fired, covered);
+            }
+            if (covered.multiply(two).compareTo(total) >= 0) break;
+        }
+        return best;
+    }
+
+    private static PlannerAmount total(PlannerAmount[] values) {
+        PlannerAmount sum = PlannerAmount.ZERO;
+        for (PlannerAmount value : values) sum = sum.add(value);
+        return sum;
+    }
+
+    /** Fires exactly {@code quota} of every transition from {@code start} within a few bounded passes, or null. */
+    private static QuotaLap quotaLap(Model model, PlannerAmount[] start, PlannerAmount[] quota,
+            Cancellation cancellation) throws InterruptedException {
+        PlannerAmount[] left = quota.clone(), marking = start.clone();
+        List<BatchFiring> batches = new ArrayList<>();
+        int passes = PROPORTIONAL_LAP_PASSES * Math.max(1, model.transitionCount());
+        for (int pass = 0; pass < passes && !isZero(left); pass++) {
+            boolean fired = false;
+            for (int t = 0; t < model.transitionCount(); t++) {
+                cancellation.checkpoint();
+                if (left[t].signum() <= 0) continue;
+                PlannerAmount batch = witnessBatch(model, marking, left, t, cancellation);
+                if (batch.signum() <= 0) continue;
+                marking = fireBatch(model, marking, t, batch);
+                left[t] = left[t].subtract(batch);
+                batches.add(new BatchFiring(t, batch));
+                fired = true;
+            }
+            if (!fired) return null;
+        }
+        return isZero(left) ? new QuotaLap(batches, marking) : null;
     }
 
     /** Keep a downstream firing enabled when draining the maximal batch would strand its other input. */
@@ -1434,7 +1593,10 @@ public final class BoundedCycleSolver implements CycleSolver {
         if (!supportsRecipeCircuits(model)) return marking;
         int end = witness.size();
         CircuitSummary lap = emptySummary(model);
-        for (int start = end - 1; start >= 0; start--) {
+        // A recipe circuit spans a few passes over the transitions. Scanning the whole unrepeated suffix on every
+        // lap made a long run of non-repeatable laps quadratic in its length without finding longer circuits.
+        int floor = Math.max(0, end - Math.max(ACCELERATE_SCAN_LIMIT, 4 * model.transitionCount()));
+        for (int start = end - 1; start >= floor; start--) {
             cancellation.checkpoint();
             if (witness.get(start).repetitions().compareTo(PlannerAmount.ONE) > 0) break;
             // Incremental suffix composition examines arbitrary circuit lengths in linear work.
