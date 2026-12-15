@@ -33,7 +33,7 @@ final class OrdiumNetwork {
 
     List<Edge> edges(int node) { return adjacency.get(node); }
 
-    /** Adds a forward edge with {@code capacity} and its zero-capacity reverse; returns the forward edge. */
+
     Edge addEdge(int from, int to, long capacity) {
         var forward = new Edge(from, to, capacity);
         var reverse = new Edge(to, from, 0);

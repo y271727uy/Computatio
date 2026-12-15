@@ -1,7 +1,7 @@
 /*
  * Adapted from Bigger AE2, Copyright (c) 2024 Epimorphism, MIT License.
  * Source: DancingSnow0517/BiggerAE2, commit 61b97d61278a5141556e3b362094d80556847538.
- * The complete license is in LICENSE/LICENSE-bigger-ae2.txt. Ported from NeoECOAEExtension on 2026-11-30.
+ * The complete license is in licenses/LICENSE-bigger-ae2.txt. Ported from NeoECOAEExtension on 2026-11-30.
  */
 package com.y271727uy.computatio.algorithm.amount;
 

@@ -44,11 +44,30 @@ tasks.named('test', Test).configure {
     enabled = false
 }
 
+// Ship the project license (GPL-3.0), its Additional Attribution terms, the waived list and the third-party
+// licenses inside both the binary and the sources jar.
+tasks.withType(Jar).configureEach {
+    into('META-INF/licenses/computatio') {
+        from('LICENSE')
+        from('Additional Attribution.txt')
+        from('waived.md')
+        from('licenses')
+    }
+}
+
 publishing {
     publications {
         mavenJava(MavenPublication) {
             from components.java
             artifactId = 'computatio'
+            pom {
+                licenses {
+                    license {
+                        name = 'GPL-3.0-only'
+                        url = 'https://www.gnu.org/licenses/gpl-3.0.txt'
+                    }
+                }
+            }
         }
     }
     repositories {

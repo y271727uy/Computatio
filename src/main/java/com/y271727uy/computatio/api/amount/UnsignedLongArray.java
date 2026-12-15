@@ -8,7 +8,7 @@ import java.util.Objects;
  * {@link U128} tier. Supports addition, subtraction and comparison only; the range matches BigInteger's.
  *
  * <p>Public view of {@link com.y271727uy.computatio.algorithm.amount.UnsignedLongArray}, which is adapted from
- * Bigger AE2 (MIT, see LICENSE/LICENSE-bigger-ae2.txt).</p>
+ * Bigger AE2 (MIT, see licenses/LICENSE-bigger-ae2.txt).</p>
  */
 public final class UnsignedLongArray implements Comparable<UnsignedLongArray> {
     public static final UnsignedLongArray ZERO =
