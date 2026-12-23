@@ -47,14 +47,23 @@ public interface IndexNode<T> {
     }
 
     final class TreeBranch<T> implements IndexBranchNode<T> {
-        private IndexBranch<T> indexBranch = IndexBranch.create();
-        private final java.util.List<T> values = new java.util.ArrayList<>();
-        private final java.util.List<FeatureCountTable> tables = new java.util.ArrayList<>();
+        private IndexBranch<T> indexBranch = IndexBranch.empty();
+        private final java.util.ArrayList<T> values = new java.util.ArrayList<>();
+        private final java.util.ArrayList<FeatureCountTable> tables = new java.util.ArrayList<>();
         public IndexBranch<T> branch() { return indexBranch; }
+        /** The branch to insert children into; most nodes are leaves and never allocate one. */
+        IndexBranch<T> growBranch() {
+            if (indexBranch == IndexBranch.<T>empty()) indexBranch = IndexBranch.create();
+            return indexBranch;
+        }
         public void add(T value, FeatureCountTable table) { values.add(value); tables.add(table); }
         public java.util.List<T> values() { return values; }
         public java.util.List<FeatureCountTable> tables() { return tables; }
-        public void optimize() { indexBranch = indexBranch.optimize(); }
+        public void optimize() {
+            values.trimToSize();
+            tables.trimToSize();
+            indexBranch = indexBranch.optimize();
+        }
     }
 
     final class IndexBranchNodeImpl<T> implements IndexBranchNode<T> {

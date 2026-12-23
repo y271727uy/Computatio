@@ -1,6 +1,10 @@
 package com.y271727uy.computatio.algorithm.multisetindex;
 
+import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
+
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -15,6 +19,7 @@ public final class CountingMultisetIndex<R> extends AbstractMultisetIndex<R> {
     private final Predicate<R> supportsParallel;
     private final BiConsumer<R, FeatureCountTable> tableConsumer;
     private final Comparator<? super R> fallbackComparator;
+    private final Reference2IntOpenHashMap<R> insertionOrder = new Reference2IntOpenHashMap<>();
     private int valueCount;
     private int indexedValueCount;
     private int fallbackValueCount;
@@ -40,9 +45,23 @@ public final class CountingMultisetIndex<R> extends AbstractMultisetIndex<R> {
         return fallbackValueCount;
     }
 
+    /** All matches in a new list, in traversal order. */
+    public List<R> collectMatches(IntLongMultiset available, int[] inputKeys, Predicate<R> predicate) {
+        List<R> matches = new ArrayList<>();
+        forEachMatch(available, inputKeys, predicate, matches::add);
+        return matches;
+    }
+
+    /** All matches in a new list, in the order the values were supplied; a repeated instance ranks at its first. */
+    public List<R> collectMatchesInOrder(IntLongMultiset available, int[] inputKeys, Predicate<R> predicate) {
+        List<R> matches = collectMatches(available, inputKeys, predicate);
+        matches.sort((a, b) -> Integer.compare(insertionOrder.getInt(a), insertionOrder.getInt(b)));
+        return matches;
+    }
+
     @Override
     protected IntLongMultiset extractFeatureMultiset(R value) {
-        valueCount++;
+        insertionOrder.putIfAbsent(value, valueCount++);
         IntLongMultiset features = featureExtractor.apply(value);
         if (features.size() == 0) {
             fallbackValueCount++;

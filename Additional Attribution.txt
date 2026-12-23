@@ -4,17 +4,20 @@ Copyright © 2026 y271727uy
 The copyright holder reserves all other rights to the extent permitted by law.
 
 Effective Date: September 9, 2026
+Updated: December 20, 2026
 Licensor: y271727uy
+Version: 1.1
+Project Base License: GNU General Public License v3.0 (GPL-3.0)
 
 ────────────────────────────────────
 
 Article 1 - Nature of the Agreement
 
-1.1 This "Additional Attribution" (hereinafter referred to as "this Supplementary Agreement") is an additional license term applicable to this Project.
+1.1 This document, "Additional Attribution" (the "Supplementary Agreement"), sets out additional license terms applicable to this Project.
 
-1.2 Except for matters expressly provided in this Supplementary Agreement, the licensing, copying, modification, linking, republication, and other related rights of the Project code remain subject to the GNU General Public License v3.0 (hereinafter referred to as "GPL-3.0") and its applicable terms attached to the Project.
+1.2 "Project Base License" means the license identified in the corresponding field at the beginning of the Chinese version. The Project Base License and its applicable terms govern the rights and obligations relating to copying, modifying, linking, redistributing, and otherwise using the code of this Project.
 
-1.3 This Supplementary Agreement is intended to stipulate the attribution, attribution, and related information retention requirements of the copyright owner of this Project, and should not be construed as granting third-party rights that the Licensor does not possess.
+1.3 This Supplementary Agreement sets out the copyright holder's requirements for attribution and the preservation of information identifying the author and source of this Project. It must not be construed as granting any third-party rights that the Licensor does not hold.
 
 1.4 For third-party code, materials, libraries, resources, or other content in this Project that do not belong to the Licensor, their respective copyrights and licenses continue to be controlled by their respective rights holders and licenses. This Supplementary Agreement shall not be construed as changing or expanding the scope of licenses for such third-party content.
 
@@ -30,7 +33,7 @@ Article 2 - Definitions
 
 2.4 "Distributed Work" refers to works that contain, integrate, accompany, repackage, or otherwise distribute Licensed Content, including but not limited to game modpacks, mod integration packages, software distribution packages, and derivative projects.
 
-2.5 "Attribution Information" refers to author names, organization names, project names, copyright notices, and other information designated by the Licensor to indicate the source of this Project or the identity of the author.
+2.5 "Attribution Information" means the author credit, project credit, copyright notice, and other information expressly designated at the beginning of this Supplementary Agreement to identify the source of this Project and its author. Links, identifiers, or other indirect references alone do not constitute complete Attribution Information if ordinary users cannot reasonably identify the Licensor as an author and understand the Licensor's relationship to this Project.
 
 2.6 "Attribution Waiver" refers to the Licensor's permission, in a clear and verifiable manner under this Supplementary Agreement, for a specific Distributed Work to be wholly or partially exempted from the attribution obligations stipulated in this Supplementary Agreement.
 
@@ -40,17 +43,41 @@ Article 2 - Definitions
 
 Article 3 - Default Attribution Obligations
 
-3.1 Unless otherwise expressly provided in this Supplementary Agreement, any Distributed Work that distributes Licensed Content shall fulfill the attribution obligations stipulated in this Article.
+3.1 Unless this Supplementary Agreement expressly provides otherwise, distributors of any Distributed Work containing Licensed Content must comply with the attribution obligations in this Article.
 
-3.2 Distributors may not claim automatic Attribution Waiver on the grounds that this Project is provided free of charge, publicly released, publicly downloadable, licensed under GPL-3.0, or for other similar reasons.
+3.2 Distributors may not claim an automatic Attribution Waiver on the grounds that this Project is free of charge, publicly released, available for public download, or licensed under the Project Base License, or on similar grounds.
 
-3.3 Distributors shall retain complete and accurate Attribution Information in Distributed Works, and shall not intentionally delete, hide, modify, or otherwise make it difficult for ordinary users to reasonably identify the authorship or source relationship between the Licensor and this Project.
+3.3 Distributors must preserve complete, accurate, and reasonably identifiable Attribution Information in the Licensed Content itself or in the Appropriate Legal Notices displayed by works containing it. They must not intentionally remove, conceal, replace, or distort any Attribution Information they are legally required to preserve.
 
-3.4 If a Distributed Work has Credits, acknowledgments, thanks, about this project, license description, mod list, project description page, or other pages or areas used to explain the sources of third-party software, the Attribution Information should in principle be placed in one of them, and should enable ordinary users to reasonably see and identify such attribution.
+Wherever this Article requires attribution to be displayed, distributors must clearly display at least the following three items together in the relevant attribution area so that ordinary users can identify each item and its relationship to the others without following an external link:
+(a) Source mod: The name of the mod or project from which the Licensed Content originates. Even if the distributed version has been renamed, the source name must still be shown.
+(b) License: The name and version of the Project Base License applicable to the Licensed Content. An accurate standard license identifier may be used.
+(c) Author: The designated author's name, organization name, or public attribution name for the Licensed Content.
+If the beginning of this Supplementary Agreement does not separately specify a project or author credit, use the project name supplied with the source project and the author credit in the corresponding copyright notice, as applicable. Distributors may choose the presentation format but must not substitute links, icons, or file paths alone for the information listed above.
 
-3.5 For Distributed Works published through the Internet or other public channels, if the work has a public project homepage, release page, project description page, or similar page, the distributor shall provide Attribution Information on that page or in a description area directly associated with that page.
+3.4 When the Project Base License requires an interactive interface of a Distributed Work to display Appropriate Legal Notices, distributors must preserve the legally applicable Attribution Information in those notices and make them accessible through a convenient and prominently visible feature.
 
-3.6 The attribution requirement should not be construed as requiring the distributor to list the Licensor as the author of that Distributed Work. Distributors may clearly state their own contributions to the Distributed Work, but may not use such statements to replace, delete, or deny the identity of the Licensor as the original author or copyright owner of this Project.
+3.5 If a Distributed Work made available over the Internet or through other public channels has a public project homepage, release page, project description page, distribution notes, or any similar area used to present the work to the public, distributors must also provide the relevant Attribution Information in at least one such location so that ordinary users can reasonably identify the Licensor as an author and recognize the source of this Project.
+
+3.6 The attribution requirements do not require distributors to list the Licensor as an author of the Distributed Work. Distributors may accurately describe their own contributions but must not use those descriptions to replace, remove, or deny the Licensor's authorship of or rights in the Licensed Content.
+
+3.7 When distributing Licensed Content or modified versions of it in source or binary form, distributors must provide the complete original text of the Project Base License with the Distributed Work and, to the extent permitted by the Project Base License, also retain the complete original text of this Supplementary Agreement with the work. Distributors may include additional explanations but must not substitute links, summaries, or their own statements of applicability for any original text they are required to provide.
+
+3.8 Distributors must not misrepresent the origin of Licensed Content or falsely describe the Licensor's original contributions as independently developed, created, or implemented by the distributor or any third party. This provision also applies to public promotional materials, project descriptions, technical documentation, and other statements concerning the attribution of those contributions.
+
+3.9 Distributors of modified Licensed Content must distinguish the modified version from the original in a reasonable manner and must not mislead ordinary users into believing that the Licensor officially released, maintains, or endorses the modified version.
+
+3.10 Legally applicable attribution obligations under this Supplementary Agreement are not waived merely because of differences in distribution platform, channel, medium, packaging, project name, pricing model, or technical implementation.
+
+3.11 If a Distributed Work still contains Licensed Content to which this Supplementary Agreement lawfully applies after one or more rounds of modification, integration, transfer, redistribution, or adaptation, the corresponding attribution obligations do not automatically cease because of the number of distribution stages, the source from which the content was obtained, or changes in intermediaries.
+
+3.12 Crediting the immediate upstream project does not automatically satisfy a distributor's obligations to other original contributors who are legally entitled to attribution.
+
+3.13 Wherever attribution must legally be displayed, it must be reasonably legible and accessible. Distributors must not use unusual font sizes, colors, opacity, obscured text, access restrictions, or measures with similar effects that make required attribution difficult for ordinary users to identify under normal conditions of use.
+
+3.14 Distributors may translate, localize, or reformat explanatory text in the Attribution Information. They must not use translation, transliteration, abbreviation, substitution, or other changes to make legally required author identities, project names, or source relationships inaccurate, ambiguous, or difficult to identify.
+
+3.15 Retaining Attribution Information only in a source code repository or another separate location does not automatically satisfy obligations under the Project Base License and this Supplementary Agreement to preserve attribution and legal notices in the Distributed Work itself.
 
 ────────────────────────────────────
 
@@ -63,6 +90,18 @@ Article 4 - Contributors and Author Identity
 4.3 Unless expressly authorized in writing by the Licensor, no one may list the Licensor as a co-author, official maintainer, official partner, or other identity of their Distributed Work, modpack, or other derivative project that may cause ordinary users to have such misunderstandings.
 
 4.4 This Article does not limit distributors from truthfully describing their independent contributions to Distributed Works.
+
+4.5 When fulfilling the attribution obligations under this Supplementary Agreement, distributors should also give appropriate credit to other relevant original authors, licensors, contributors, and third-party projects.
+
+4.6 Distributors should clearly distinguish the contributions of the original project, each upstream project, and the distributors themselves so that users can understand each party's contributions and how the project has evolved.
+
+4.7 This Supplementary Agreement does not require the Licensor's credit to take precedence over that of other authors, licensors, or contributors. It does not require special placement, a particular order, or prominence beyond what is reasonably necessary for attribution.
+
+4.8 When a project's design, technical approach, or implementation draws on publicly available work by others, the acknowledgments should identify the source of inspiration and what was drawn from it, even if no code was used directly. Distributors who reuse or adapt the relevant implementation should retain the corresponding upstream acknowledgments or give equivalent credit for the ideas. Acknowledging a source of inspiration does not imply use of its code or replace any attribution required by law or an applicable license.
+
+4.9 Technical support, answers to questions, code reviews, compatibility assistance, bug fixes, submitted contributions, or other assistance from the Licensor do not in themselves constitute official endorsement or recommendation of a Distributed Work, a warranty, a commitment to ongoing maintenance, or a partnership.
+
+4.10 Without the Licensor's express authorization, distributors must not use the Licensor's name, project name, or identity in false or misleading publicity that leads third parties to believe the Licensor officially supports, endorses, or warrants a Distributed Work.
 
 ────────────────────────────────────
 
@@ -98,11 +137,15 @@ Article 5 - Attribution Waiver Mechanism
 
 5.7 The Licensor may expressly grant permanent, time-limited, version-specific, or other limited-scope Attribution Waivers.
 
+5.8 Unless the Licensor expressly permits otherwise, a recipient of an Attribution Waiver granted to a specific party may not transfer, sublicense, or extend that waiver to another party. Changes in project ownership, responsibility for maintenance, operator, or distributor do not automatically transfer an existing Attribution Waiver.
+
+5.9 Unless the Licensor expressly states otherwise, an Attribution Waiver granted for a specific Distributed Work does not automatically extend to forks, derivative versions, rereleases, third-party modifications, or other independently distributed works.
+
 ────────────────────────────────────
 
 Article 6 - Form of Waiver
 
-6.1 To avoid disputes, Attribution Waivers should be made in a clear manner that can prove the Licensor's intention.
+6.1 To avoid disputes, an Attribution Waiver must be expressed clearly in a manner that allows the Licensor's intent to be verified.
 
 6.2 The Licensor may grant Attribution Waivers through the following methods:
 
@@ -132,7 +175,29 @@ Article 8 - No Circumvention of Attribution Obligations
 
 8.2 Distributors shall not deny the applicability of this Supplementary Agreement to their distribution acts by claiming that this Project is merely a dependency, library, component, prerequisite mod, internal component, or other technical classification.
 
-8.3 This Article does not limit rights expressly guaranteed by GPL-3.0 or other applicable licenses.
+8.3 This Article does not limit any rights expressly guaranteed by the Project Base License or other applicable licenses.
+
+8.4 Modifying, maintaining, refactoring, splitting, merging, relocating, renaming, reformatting, or repackaging Licensed Content, or changing how it is built, does not automatically extinguish the attribution obligations applicable to the original Licensed Content.
+
+8.5 Distributors' rights in their independent contributions do not affect the Licensor's legal rights in the original Licensed Content. Combining contributions from different rights holders in a single file, module, commit, or build artifact does not in itself change who holds the respective rights.
+
+8.6 Git commit records, the identity of the last editor or file creator, line attribution, contribution statistics, and other version control information may serve as evidence of the origin of contributions but must not be the sole basis for denying preexisting rights.
+
+8.7 Distributors cannot unilaterally change, narrow, replace, or waive legally valid and still applicable obligations under this Supplementary Agreement by issuing their own statements of applicability, interpretations, supplemental documents, or similar materials. This provision does not limit any rights the Project Base License expressly grants to users.
+
+8.8 Extracting, copying, porting, integrating, or using only certain files, modules, classes, methods, or other components of Licensed Content does not automatically waive the attribution obligations that still apply to those components.
+
+8.9 The number of lines of code or files, the size of the Licensed Content, or its proportion of the contributions to a Distributed Work must not be the sole basis for determining whether attribution obligations apply. This provision does not extend the scope of copyright protection under applicable law.
+
+8.10 Processing Licensed Content with automated tools, artificial intelligence, code generators, decompilers, formatters, or other technical means does not in itself change the ownership of rights in the original protected material or waive attribution obligations that still apply.
+
+8.11 Where the original Licensed Content and its applicable license terms can be established, the removal, loss, omission, or failure to include relevant license files, copyright notices, commit records, or other source information does not automatically extinguish existing legally valid attribution obligations.
+
+8.12 Moving a repository, rewriting commit history, squashing commits, changing version control systems, or recreating a project repository does not in itself change the ownership of existing rights in Licensed Content or the attribution obligations that lawfully apply to it.
+
+8.13 Copyright notices, license statements, or other declarations of rights that distributors make for their independent contributions do not automatically replace, override, or extinguish preexisting legally valid notices or applicable terms for Licensed Content.
+
+8.14 In determining whether conduct circumvents legally applicable attribution obligations, consideration must be given to how the Licensed Content is actually used and distributed and how effectively Attribution Information is preserved and displayed. The assessment must not rely solely on the technical implementation, file organization, project name, or formal classification chosen by the distributor.
 
 ────────────────────────────────────
 
@@ -148,13 +213,15 @@ Article 9 - Third-Party Content
 
 ────────────────────────────────────
 
-Article 10 - Relationship with the Base License
+Article 10 - Relationship with the Project Base License
 
-10.1 This Supplementary Agreement should not be construed as granting distributors rights beyond those permitted by GPL-3.0.
+10.1 This Supplementary Agreement must not be interpreted as granting distributors rights beyond those permitted by the Project Base License.
 
-10.2 If any provision of this Supplementary Agreement conflicts with mandatory legal provisions applicable to this Project or provisions in the base license that cannot be legally modified, this Supplementary Agreement shall be interpreted and applied to the maximum extent permitted by law.
+10.2 If any provision of this Supplementary Agreement conflicts with mandatory legal provisions applicable to this Project or provisions in the Project Base License that cannot be legally modified, this Supplementary Agreement shall be interpreted and applied to the maximum extent permitted by law.
 
-10.3 If any provision of this Supplementary Agreement is determined by a court of competent jurisdiction to be invalid, unenforceable, or in irreconcilable conflict with the base license, that provision shall be limited or adjusted to the minimum extent permitted by law, and the remaining provisions shall continue to be effective.
+10.3 If any provision of this Supplementary Agreement is determined by a court of competent jurisdiction to be invalid, unenforceable, or in irreconcilable conflict with the Project Base License, that provision shall be limited or adjusted to the minimum extent permitted by law, and the remaining provisions shall continue to be effective.
+
+10.4 The obligations under this Supplementary Agreement are severable. If a provision is inapplicable, lawfully removed, or unenforceable because it conflicts with the Project Base License, that does not automatically affect other legally valid provisions that can apply independently. Distributors may not claim automatic exemption from all attribution obligations solely because one provision does not apply.
 
 ────────────────────────────────────
 
@@ -170,11 +237,19 @@ Article 11 - Copyright and Ownership Declarations
 
 Article 12 - Manner of Compliance
 
-12.1 Any user who wishes to distribute this Project but cannot meet the attribution requirements of this Supplementary Agreement should apply to the Licensor for an Attribution Waiver before distribution.
+12.1 A user who wishes to distribute this Project but cannot meet the attribution requirements of this Supplementary Agreement must apply to the Licensor for an Attribution Waiver before distribution.
 
 12.2 The Licensor may freely decide whether to grant such waiver, and may independently decide the scope, duration, and conditions of the waiver.
 
 12.3 Unless expressly waived, users shall fulfill attribution obligations in accordance with this Supplementary Agreement.
+
+12.4 Distributors who discover omissions, errors, or incomplete information in attribution they are legally required to preserve must promptly take reasonable steps to correct the issue.
+
+12.5 The Licensor may notify distributors of omissions or errors in attribution through public issue reports, email, communications on a distribution platform, or other reasonable means.
+
+12.6 A distributor's voluntary correction of attribution does not in itself constitute an Attribution Waiver from the Licensor for other Distributed Works, other versions, or future distributions.
+
+12.7 License termination, reinstatement, and other legal consequences of a breach of license terms are governed by the Project Base License and applicable law.
 
 ────────────────────────────────────
 
@@ -184,17 +259,29 @@ Article 13 - Version and Interpretation
 
 13.2 The licenses and supplementary agreements applicable to a specific version of the project shall be based on the license files accompanying the project at the time of release.
 
-13.3 The Licensor may publish new versions of this Supplementary Agreement. New versions should not automatically change expressly granted permanent waivers for specific works, unless the relevant waiver expressly allows its scope to change.
+13.3 The Licensor may publish new versions of this Supplementary Agreement. A new version must not automatically change a permanent Attribution Waiver already expressly granted for a specific work unless the waiver expressly allows its scope to change.
+
+13.4 This Supplementary Agreement may be provided in multiple languages. Unless expressly stated otherwise, all language versions are intended to convey the same license terms. In the event of ambiguity, inconsistency, or conflicting interpretations between language versions, the Chinese version prevails to the extent permitted by applicable law.
+
+13.5 A new version of this Supplementary Agreement does not automatically apply retroactively to Licensed Content previously obtained lawfully. Distributors who obtain, merge, or incorporate new Licensed Content subject to a newer version of this Supplementary Agreement must comply with the license terms lawfully applicable to that content.
 
 ────────────────────────────────────
 
 Article 14 - Final Provisions
 
-14.1 Users may obtain corresponding rights in accordance with applicable licenses, subject to compliance with the base license and this Supplementary Agreement.
+14.1 Users may obtain corresponding rights in accordance with applicable licenses, subject to compliance with the Project Base License and this Supplementary Agreement.
 
 14.2 Nothing in this Supplementary Agreement limits the inalienable rights granted to users by applicable law.
 
 14.3 The core purpose of this Supplementary Agreement is to ensure that when Licensed Content is publicly distributed, integrated, or reused, the Licensor, as the original author and copyright owner, can obtain appropriate, accurate, and identifiable attribution.
+
+14.4 This Supplementary Agreement aims to ensure that original authors and other contributors receive reasonable, accurate, clear, and recognizable credit and that the technical origins of the project and the contributions of all parties remain accurately documented and traceable.
+
+14.5 The Licensor does not intend to use this Supplementary Agreement to acquire ownership or control of any Distributed Work or any other rights to which the Licensor is not entitled. Nor does the Licensor intend to appropriate, deny, diminish, or restrict the fruits of downstream developers' and other contributors' work or the independent contributions to which they are legally entitled.
+
+14.6 The Licensor respects and recognizes the work of downstream developers and the value they create through modification, maintenance, optimization, porting, extension, and other development activities. Both original and subsequent contributions deserve respect and recognition commensurate with each party's actual contribution.
+
+14.7 This Supplementary Agreement is not intended to restrict the dissemination, use, modification, redistribution, or technical development of the project. Its central aim is to ensure that as the project evolves, spreads, and is reused, original contributions are not overlooked, erased, or misattributed because of subsequent changes, project renaming, changes in maintainership, or other circumstances.
 
 ────────────────────────────────────
 
@@ -220,15 +307,18 @@ Copyright © 2026 y271727uy
 版权所有者保留法律允许范围内的其他权利。
 
 生效日期：2026/9/9
+更新日期：2026/12/20
 许可方：y271727uy
+版本:1.1
+项目基础许可：GNU General Public License v3.0（GPL-3.0）
 
 ────────────────────────────────────
 
 第一条　协议性质
 
-1.1 本《Additional Attributio》（以下简称“本附加协议”）是适用于本项目的附加许可证条款。
+1.1 本《Additional Attribution》（以下简称“本附加协议”）是适用于本项目的附加许可证条款。
 
-1.2 除本附加协议明确规定的事项外，本项目代码的许可、复制、修改、链接、再发布及其他相关权利，仍受项目所附 GNU General Public License v3.0（以下简称“GPL-3.0”）及其适用条款约束。
+1.2 本附加协议所称“项目基础许可”，是指中文版开头“项目基础许可”一栏所列的基础许可证。本项目代码的复制、修改、链接、再发布及其他相关权利和义务，依项目基础许可及其适用条款确定。
 
 1.3 本附加协议旨在规定本项目版权所有者的署名、归属及相关信息保留要求，不应被解释为授予许可方并不拥有的第三方权利。
 
@@ -246,7 +336,7 @@ Copyright © 2026 y271727uy
 
 2.4 “分发作品”是指包含、集成、附带、重新打包或以其他方式分发受许可内容的作品，包括但不限于游戏整合包、模组整合包、软件发行包及其衍生项目。
 
-2.5 “署名信息”是指许可方指定的作者姓名、组织名称、项目名称、版权声明及其他用于表明本项目来源或作者身份的信息。
+2.5 “署名信息”是指本附加协议开头明确指定的作者署名、项目署名、版权声明及其他用于表明本项目来源和作者身份的信息。仅提供无法使普通用户合理识别许可方作者身份及其与本项目之间关系的链接、标识符或其他间接信息，不视为完整的署名信息。
 
 2.6 “署名豁免”是指许可方依据本附加协议，以明确、可验证的方式，允许特定分发作品全部或部分免除本附加协议规定的署名义务。
 
@@ -258,15 +348,39 @@ Copyright © 2026 y271727uy
 
 3.1 除非本附加协议另有明确规定，任何分发受许可内容的分发作品均应履行本条规定的署名义务。
 
-3.2 分发者不得因本项目免费提供、公开发布、可公开下载、采用 GPL-3.0 许可或其他类似原因，而主张其自动获得署名豁免。
+3.2 分发者不得因本项目免费提供、公开发布、可公开下载、采用项目基础许可或其他类似原因，而主张其自动获得署名豁免。
 
-3.3 分发者应在分发作品中保留完整且准确的署名信息，不得故意删除、隐藏、修改或以其他方式使普通用户难以合理识别许可方与本项目之间的作者或来源关系。
+3.3 分发者应在受许可材料本身或包含该材料的作品所展示的适当法律声明中，保留完整、准确且可合理识别的署名信息，不得故意删除、隐藏、替换或歪曲依法应当保留的署名信息。
 
-3.4 如果分发作品具有 Credits、鸣谢、致谢、关于本项目、许可证说明、模组列表、项目说明页或其他用于说明第三方软件来源的页面或区域，则署名信息原则上应当置于其中之一，且应当使普通用户能够合理地看到并识别该署名。
+凡本条要求展示署名信息的，分发者应在相应署名区域内直接、清晰地列明至少以下三项信息，使普通用户无需打开外部链接即可识别各项信息及其对应关系：
+(a) 来源模组：受许可内容所源自的模组或项目名称。分发版本已更名的，仍应列明来源名称。
+(b) 许可协议：适用于受许可内容的项目基础许可名称及版本，可使用准确的标准许可标识符。
+(c) 作者：受许可内容的指定作者姓名、组织名称或公开使用的署名。
+本附加协议开头未单独指定项目署名或作者署名的，以来源项目随附的项目名称及相应版权声明中的作者署名为准。分发者可自行安排展示格式，但不得仅以链接、图标或文件路径代替上述信息。
 
-3.5 对于通过互联网或其他公开渠道发布的分发作品，若该作品具有公开项目主页、发布页面、项目说明页面或类似页面，分发者应在该页面或与该页面直接关联的说明区域提供署名信息。
+3.4 当项目基础许可要求分发作品的交互界面展示适当法律声明时，分发者应在相关法律声明中保留依法适用的署名信息，并确保相关声明能够通过便于访问且显著可见的方式查阅。
 
-3.6 署名要求不应被解释为要求分发者将许可方列为该分发作品的作者。分发者可以明确说明其自身对分发作品所作的贡献，但不得以该等说明取代、删除或否认许可方作为本项目原作者或版权所有者的身份。
+3.5 对于通过互联网或其他公开渠道发布的分发作品，若具有公开项目主页、发布页面、项目说明页面、分发说明或其他用于公开介绍该作品的类似区域，分发者应同时在上述区域之一提供相应署名信息，使普通用户能够合理识别许可方的作者身份及本项目的来源。
+
+3.6 署名要求不应被解释为要求分发者将许可方列为分发作品的作者。分发者可以如实说明自身贡献，但不得以此取代、删除或否认许可方对受许可内容享有的作者身份及相关权利。
+
+3.7 分发者以源代码或二进制形式分发受许可内容或其修改版本时，应随分发作品一并提供项目基础许可的完整原文，并在项目基础许可允许的范围内一并保留本附加协议的完整原文。分发者可以另附说明，但不得仅以链接、摘要或自行编写的适用说明替代应当提供的原文。
+
+3.8 分发者不得歪曲受许可内容的来源，不得将许可方完成的原创贡献虚假描述为分发者或其他第三方独立研发、独立创作或独立实现的成果。本款同样适用于公开宣传、项目介绍、技术说明及其他涉及相关贡献归属的陈述。
+
+3.9 分发者分发经过修改的受许可材料时，应以合理方式标明其修改版本与原始版本的区别，不得使普通用户误认为该修改版本由许可方官方发布、维护或认可。
+
+3.10 本附加协议中依法适用的署名义务，不因分发平台、分发渠道、分发媒介、封装方式、项目名称、收费方式或技术实现的不同而免除。
+
+3.11 受许可内容经过一次或多次修改、集成、转移、再分发或衍生后，只要相关分发作品仍然包含依法适用本附加协议的受许可内容，其相应署名义务不因分发层级、取得渠道或中间分发者的变化而当然消灭。
+
+3.12 分发者对直接上游项目履行署名义务，不当然替代其对其他依法享有署名要求的原始贡献者所负有的义务。
+
+3.13 在依法应当展示署名信息的区域，署名信息应具有合理的可读性及可访问性。不得通过异常字号、颜色、透明度、遮挡、访问限制或其他具有类似效果的方式，使普通用户在正常使用条件下难以合理识别依法应当展示的署名信息。
+
+3.14 分发者可以对署名信息中的说明性文字进行翻译、本地化或格式调整，但不得通过翻译、音译、缩写、替换或其他处理方式，使依法应当保留的作者身份、项目名称及来源关系变得错误、模糊或难以识别。
+
+3.15 仅在源代码仓库或其他独立载体中保留署名信息，不当然替代项目基础许可及本附加协议依法要求分发者在实际分发作品中履行的署名及法律声明保留义务。
 
 ────────────────────────────────────
 
@@ -279,6 +393,18 @@ Copyright © 2026 y271727uy
 4.3 除非获得许可方明确书面授权，任何人不得将许可方列为其分发作品、整合包或其他衍生项目的共同作者、官方维护者、官方合作方或其他可能导致普通用户产生此类误解的身份。
 
 4.4 本条不限制分发者如实说明其对分发作品所作的独立贡献。
+
+4.5 分发者在履行本附加协议规定的署名义务时，宜同时对相关的其他原始作者、许可方、贡献者及第三方项目予以适当署名。
+
+4.6 分发者宜清晰区分原始项目、各级上游项目及自身的贡献，使使用者能够了解各方的贡献及项目的演进过程。
+
+4.7 本附加协议不要求许可方的署名优先于其他作者、许可方或贡献者的署名，也不要求给予许可方特殊的展示位置、排列顺序或超出合理署名需要的突出程度。
+
+4.8 项目的设计思路、技术方案或实现方法获益于他人公开成果的，即使未直接使用其代码，也宜在致谢中注明启发来源及所借鉴的内容。分发者沿用或改编相关实现时，宜保留上游已有的相关致谢，或以等效方式说明该思路的来源。对思路来源的致谢不表示使用了该来源的代码，也不替代依法或依适用许可应当履行的署名义务。
+
+4.9 许可方提供的技术支持、问题解答、代码审查、兼容性协助、缺陷修复、贡献提交或其他协助行为，不当然构成对分发作品的官方认可、推荐、担保、持续维护承诺或合作关系。
+
+4.10 未经许可方明确授权，分发者不得以虚假或误导性的方式使用许可方的姓名、项目名称或身份进行宣传，使第三方误认为许可方对该分发作品提供官方支持、认可或担保。
 
 ────────────────────────────────────
 
@@ -314,6 +440,10 @@ Copyright © 2026 y271727uy
 
 5.7 许可方可以明确授予永久性、期限性、版本性或其他限定范围的署名豁免。
 
+5.8 除非许可方明确允许，针对特定主体授予的署名豁免不得由该主体自行转让、再许可或扩展至其他主体。项目所有权、维护权、运营主体或分发主体发生变化时，不当然导致原有署名豁免随之转移。
+
+5.9 除非许可方明确声明，针对特定分发作品授予的署名豁免，不当然适用于该作品的分支、衍生版本、重新发布版本、第三方修改版本或其他独立分发作品。
+
 ────────────────────────────────────
 
 第六条　豁免的形式
@@ -348,7 +478,29 @@ Copyright © 2026 y271727uy
 
 8.2 分发者不得通过声称本项目仅作为依赖项、库、组件、前置模组、内部组件或其他技术分类，而否认本附加协议对其分发行为的适用。
 
-8.3 本条不限制 GPL-3.0 或其他适用许可证所明确保障的权利。
+8.3 本条不限制项目基础许可或其他适用许可证所明确保障的权利。
+
+8.4 对受许可内容进行修改、维护、重构、拆分、合并、迁移、重新命名、格式化、重新封装或改变构建方式，不当然导致原有受许可内容的署名义务消灭。
+
+8.5 分发者对其独立贡献享有的权利，不影响许可方对原有受许可内容依法享有的权利。同一文件、模块、提交或构建产物中包含不同权利人的贡献，不当然改变各自的权利归属。
+
+8.6 Git 提交记录、最后修改者、文件创建者、代码行归属、贡献统计及其他版本控制信息可以作为判断贡献来源的证据，但不得将其作为否认原有权利归属的唯一依据。
+
+8.7 分发者自行发布的适用说明、解释声明、补充文件或其他类似文件，不得单方面变更、缩减、替代或免除本附加协议中依法有效且仍然适用的义务。本款不限制项目基础许可明确赋予分发者的权利。
+
+8.8 分发者仅提取、复制、移植、集成或使用受许可内容的部分文件、模块、类、方法或其他组成部分，不当然免除仍然适用于该部分受许可内容的署名义务。
+
+8.9 受许可内容在分发作品中所占的代码行数、文件数量、体积或贡献比例，不得单独作为判断署名义务是否适用的依据。本款不扩大适用法律规定的著作权保护范围。
+
+8.10 使用自动化工具、人工智能、代码生成工具、反编译工具、格式化工具或其他技术手段对受许可内容进行处理，不当然改变原有受保护内容的权利归属，亦不当然免除仍然适用的署名义务。
+
+8.11 在能够确认原有受许可内容及其适用许可条件的情况下，删除、遗失、遗漏或未随附相关许可证文件、版权声明、提交记录或其他来源信息，不当然导致原有合法有效的署名义务消灭。
+
+8.12 仓库迁移、提交历史重写、提交合并、版本控制系统变更或重新建立项目仓库，不当然改变受许可内容原有的权利归属及依法适用的署名义务。
+
+8.13 分发者针对其独立贡献所作的版权声明、许可声明或其他权利声明，不当然取代、覆盖或消除受许可内容原有的合法有效声明及其适用条件。
+
+8.14 判断有关行为是否构成对依法适用的署名义务的规避时，应结合受许可内容的实际使用情况、分发形式、署名信息的实际保留及展示效果等因素综合判断，不应仅依据技术实现、文件组织形式、项目名称或分发者自行作出的形式性分类。
 
 ────────────────────────────────────
 
@@ -364,13 +516,15 @@ Copyright © 2026 y271727uy
 
 ────────────────────────────────────
 
-第十条　与基础许可证的关系
+第十条　与项目基础许可的关系
 
-10.1 本附加协议不应被解释为授予分发者超出 GPL-3.0 所允许范围之外的权利。
+10.1 本附加协议不应被解释为授予分发者超出项目基础许可所允许范围之外的权利。
 
-10.2 如果本附加协议的任何条款与适用于本项目的强制性法律规定或基础许可证中不可合法修改的条款发生冲突，应在法律允许的最大范围内解释和适用本附加协议。
+10.2 如果本附加协议的任何条款与适用于本项目的强制性法律规定或项目基础许可中不可合法修改的条款发生冲突，应在法律允许的最大范围内解释和适用本附加协议。
 
-10.3 如果本附加协议中的任何条款被有管辖权的法院认定为无效、不可执行或与基础许可证发生不可调和的冲突，该条款应在法律允许的最小范围内进行限制或调整，其余条款仍继续有效。
+10.3 如果本附加协议中的任何条款被有管辖权的法院认定为无效、不可执行或与项目基础许可发生不可调和的冲突，该条款应在法律允许的最小范围内进行限制或调整，其余条款仍继续有效。
+
+10.4 本附加协议各项义务具有可分割性。任何单独条款因与项目基础许可发生冲突而不适用、被依法移除或无法执行的，不当然影响其他合法、有效且可独立适用的条款。分发者不得仅因其中一项条款不适用而主张全部署名义务自动免除。
 
 ────────────────────────────────────
 
@@ -392,6 +546,14 @@ Copyright © 2026 y271727uy
 
 12.3 除非获得明确豁免，使用者应当按照本附加协议履行署名义务。
 
+12.4 分发者发现依法应当保留的署名信息存在遗漏、错误或不完整的，应及时采取合理措施予以补正。
+
+12.5 许可方可以通过公开问题反馈、电子邮件、分发平台通信或其他合理方式通知分发者有关署名遗漏或错误的情况。
+
+12.6 分发者主动补正署名信息的行为，不当然构成许可方对其他分发作品、其他版本或未来分发行为授予署名豁免。
+
+12.7 违反许可条件所产生的许可终止、恢复及其他法律后果，应依照项目基础许可及适用法律确定。
+
 ────────────────────────────────────
 
 第十三条　版本与解释
@@ -402,15 +564,27 @@ Copyright © 2026 y271727uy
 
 13.3 许可方可以发布本附加协议的新版本。新版本不应自动改变已经明确授予的、针对特定作品的永久性豁免，除非相关豁免明确允许其适用范围发生变化。
 
+13.4 本附加协议可以提供多种语言版本。除另有明确说明外，各语言版本旨在表达相同的许可条件。如不同语言版本之间存在歧义、不一致或解释冲突，在适用法律允许的范围内，以中文版本为准。
+
+13.5 新版本附加协议不当然追溯适用于此前已经依法取得的受许可内容。分发者取得、合并或引入适用新版附加协议的新增受许可内容时，应遵守依法适用于该部分内容的许可条件。
+
 ────────────────────────────────────
 
 第十四条　最终条款
 
-14.1 使用者在符合基础许可证及本附加协议的前提下，可以依照适用许可证获得相应权利。
+14.1 使用者在符合项目基础许可及本附加协议的前提下，可以依照适用许可证获得相应权利。
 
 14.2 本附加协议中的任何内容均不限制适用法律赋予使用者的不可放弃权利。
 
 14.3 本附加协议的核心目的，是确保在受许可内容被公开分发、集成或再利用时，许可方作为原作者及版权所有者能够获得适当、准确且可识别的归属。
+
+14.4 本附加协议的设立目的在于保障原始作者及相关贡献者获得合理、准确、清晰且可识别的署名，维护项目技术来源及贡献关系的真实性与可追溯性。
+
+14.5 许可方无意通过本附加协议取得分发作品的所有权、控制权或其他不属于许可方的权利，亦无意侵占、否认、贬低或限制下游开发者及其他贡献者依法享有的劳动成果与独立贡献。
+
+14.6 许可方尊重并认可下游开发者在修改、维护、优化、移植、扩展及其他开发活动中所付出的劳动及其创造的价值。原始贡献与后续贡献均应得到与其实际贡献相符的尊重与承认。
+
+14.7 本附加协议不以限制项目的传播、使用、修改、再分发或技术发展为目的。其核心诉求在于确保项目在持续演进、传播及再利用的过程中，原有贡献不会因后续修改、项目更名、维护主体变更或其他原因而被忽视、抹除或错误归属。
 
 ────────────────────────────────────
 
@@ -425,5 +599,3 @@ Copyright © 2026 y271727uy
 15.4 除书面授权另有明确规定外，许可豁免不可转让或再许可，不及于被豁免项目的下游分发者，也不当然包含署名豁免。
 
 15.5 许可豁免的范围、期限、形式、撤销与修改，参照第五条至第七条关于署名豁免的规定。
-
-────────────────────────────────────

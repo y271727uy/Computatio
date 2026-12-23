@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.y271727uy'
-def baseVersion = '0.1.5'
+def baseVersion = '0.1.6'
 def snapshot = providers.gradleProperty('snapshot').isPresent()
 version = snapshot ? "${baseVersion}-SNAPSHOT" : baseVersion
 
@@ -40,8 +40,7 @@ dependencies {
 
 tasks.named('test', Test).configure {
     useJUnitPlatform()
-    // All tests are switched off for now so `build` only compiles and packages; delete this line to run them again.
-    enabled = false
+    maxParallelForks = Math.max(1, Math.min(4, Runtime.runtime.availableProcessors().intdiv(2)))
 }
 
 // Ship the project license (GPL-3.0), its Additional Attribution terms, the waived list and the third-party

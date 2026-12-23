@@ -6,10 +6,9 @@ import it.unimi.dsi.fastutil.ints.IntArrays;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
-import java.util.IdentityHashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -19,7 +18,6 @@ public abstract class AbstractMultisetIndex<R> {
     protected List<R> unindexedParallel;
     protected int maxSearchDepth;
     protected int minParallelThreshold = 1000;
-    protected final Map<R, FeatureCountTable> tables = new IdentityHashMap<>();
 
     public AbstractMultisetIndex() { clear(); }
     protected abstract IntLongMultiset extractFeatureMultiset(R value);
@@ -45,7 +43,6 @@ public abstract class AbstractMultisetIndex<R> {
                 frequency.addTo(ids[i], 1);
             }
             db.setFeatureCountTable(value, table);
-            db.tables.put(value, table);
             indexed.add(new FeatureData<>(value, ids, table));
         }
         for (FeatureData<R> data : indexed) {
@@ -66,7 +63,7 @@ public abstract class AbstractMultisetIndex<R> {
             hashBranch.put(path[index], node);
         }
         if (index == path.length - 1) node.add(value, table);
-        else insert(node.branch(), path, index + 1, value, table);
+        else insert(node.growBranch(), path, index + 1, value, table);
     }
 
     public R findAnyMatch(IntLongMultiset available, int[] inputKeys, Predicate<R> predicate) {
@@ -139,18 +136,30 @@ public abstract class AbstractMultisetIndex<R> {
     }
     public MultisetIndexSearcher<R> search(IntLongMultiset available, int[] inputKeys, Predicate<R> predicate) {
         List<R> matches = new ArrayList<>();
-        if (rootIndexBranch != null && available != null) collect(rootIndexBranch, available, inputKeys, predicate, matches);
-        createFallbackIterator(predicate).forEachRemaining(matches::add);
+        forEachMatch(available, inputKeys, predicate, matches::add);
         return new MultisetIndexSearcher<>(matches);
     }
 
+    /**
+     * Passes every match to {@code consumer} on the calling thread: indexed values in traversal order, then the
+     * unindexed ones. Only {@code predicate} may run on other threads.
+     */
+    public void forEachMatch(IntLongMultiset available, int[] inputKeys, Predicate<R> predicate,
+                             Consumer<? super R> consumer) {
+        if (rootIndexBranch != null && available != null) collect(rootIndexBranch, available, inputKeys, predicate, consumer);
+        if (!unindexedParallel.isEmpty()) {
+            unindexedParallel.parallelStream().filter(predicate).collect(Collectors.toList()).forEach(consumer);
+        }
+        for (R value : unindexedSerial) if (predicate.test(value)) consumer.accept(value);
+    }
+
     private void collect(IndexBranch<R> indexBranch, IntLongMultiset available, int[] inputKeys,
-                         Predicate<R> predicate, List<R> results) {
+                         Predicate<R> predicate, Consumer<? super R> consumer) {
         if (inputKeys.length <= indexBranch.size()) {
             for (int key : inputKeys) {
                 IndexNode<R> indexNode = indexBranch.get(key);
                 if (indexNode instanceof IndexNode.TreeBranch<R> tree) {
-                    collectTree(tree, available, inputKeys, predicate, results);
+                    collectTree(tree, available, inputKeys, predicate, consumer);
                 }
             }
             return;
@@ -159,21 +168,21 @@ public abstract class AbstractMultisetIndex<R> {
             if (available.get(key) <= 0) continue;
             IndexNode<R> indexNode = indexBranch.get(key);
             if (indexNode instanceof IndexNode.TreeBranch<R> tree) {
-                collectTree(tree, available, inputKeys, predicate, results);
+                collectTree(tree, available, inputKeys, predicate, consumer);
             }
         }
     }
 
     private void collectTree(IndexNode.TreeBranch<R> tree, IntLongMultiset available, int[] inputKeys,
-                             Predicate<R> predicate, List<R> results) {
+                             Predicate<R> predicate, Consumer<? super R> consumer) {
         List<R> values = tree.values();
         List<FeatureCountTable> tables = tree.tables();
         for (int i = 0; i < values.size(); i++) {
             if (tables.get(i).match(available) && predicate.test(values.get(i))) {
-                results.add(values.get(i));
+                consumer.accept(values.get(i));
             }
         }
-        collect(tree.branch(), available, inputKeys, predicate, results);
+        collect(tree.branch(), available, inputKeys, predicate, consumer);
     }
 
     protected void finishBuild() {
@@ -192,7 +201,6 @@ public abstract class AbstractMultisetIndex<R> {
         unindexedSerial = new ArrayList<>();
         unindexedParallel = new ArrayList<>();
         maxSearchDepth = 0;
-        tables.clear();
     }
 
     private record FeatureData<R>(R value, int[] ids, FeatureCountTable table) {}

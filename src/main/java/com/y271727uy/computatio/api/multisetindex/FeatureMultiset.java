@@ -2,7 +2,6 @@ package com.y271727uy.computatio.api.multisetindex;
 
 import com.y271727uy.computatio.algorithm.multisetindex.IntLongMultiset;
 
-import java.util.Arrays;
 import java.util.Objects;
 
 public final class FeatureMultiset {
@@ -29,9 +28,9 @@ public final class FeatureMultiset {
         return delegate.get(key);
     }
 
+    /** The keys in ascending order, in a new array. */
     public int[] keys() {
-        int[] keys = delegate.toIntArray();
-        return Arrays.copyOf(keys, keys.length);
+        return delegate.toIntArray();
     }
 
     public int size() {

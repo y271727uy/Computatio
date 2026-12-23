@@ -14,6 +14,10 @@ public interface IndexBranch<R> {
 
     static <R> IndexBranch<R> create() { return new HashIndexBranch<>(); }
 
+    /** The shared branch without children; it cannot be inserted into. */
+    @SuppressWarnings("unchecked")
+    static <R> IndexBranch<R> empty() { return (IndexBranch<R>) ArrayIndexBranch.EMPTY; }
+
     final class HashIndexBranch<R> extends Int2ObjectOpenHashMap<IndexNode<R>> implements IndexBranch<R> {
         private int[] keys = new int[0];
         private IndexNode<R>[] values = emptyNodes();
@@ -52,6 +56,9 @@ public interface IndexBranch<R> {
     }
 
     final class ArrayIndexBranch<R> implements IndexBranch<R> {
+        private static final IndexBranch<?> EMPTY =
+                new ArrayIndexBranch<>(new int[0], HashIndexBranch.<Object>emptyNodes());
+
         private final int[] keys;
         private final IndexNode<R>[] values;
 
