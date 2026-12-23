@@ -2,13 +2,12 @@ package com.y271727uy.computatio.api.multisetindex;
 
 import com.y271727uy.computatio.algorithm.incrementalindex.LayeredIndex;
 import com.y271727uy.computatio.algorithm.incrementalindex.LayeredIndex.Entry;
-import com.y271727uy.computatio.algorithm.multisetindex.AbstractMultisetIndex;
 import com.y271727uy.computatio.algorithm.multisetindex.CountingMultisetIndex;
 import com.y271727uy.computatio.api.diff.ChangeSet;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,8 +23,11 @@ import java.util.function.Predicate;
  * {@link #deltaSize} plus {@link #hiddenSize}; call {@link #compact} when these grow large against
  * {@link #baseSize}. The library never compacts on its own.</p>
  *
- * <p>As in {@link MultisetIndex}, a predicate may run on several threads when an index holds 1000 or more values
- * without features.</p>
+ * <p>{@link #findAny} and the order of {@link #findAll} depend on which values were updated and when the index was
+ * compacted. Use {@link #findFirst} when the same content must always give the same answer.</p>
+ *
+ * <p>By default a predicate may run on several threads when a layer holds 1000 or more values without features; see
+ * {@link MultisetIndex.Options#supportsParallel}.</p>
  *
  * @param <I> stable id
  * @param <V> value
@@ -40,16 +42,21 @@ public final class IncrementalMultisetIndex<I, V> {
     /** {@code features} is called again for values that are added, modified or compacted. */
     public static <I, V> IncrementalMultisetIndex<I, V> build(Map<I, V> values,
             Function<? super V, FeatureMultiset> features) {
-        Objects.requireNonNull(values, "values");
-        Objects.requireNonNull(features, "features");
-        return new IncrementalMultisetIndex<>(LayeredIndex.build(values, entries -> index(entries, features)));
+        return build(values, features, MultisetIndex.Options.defaults());
     }
 
-    private static <I, V> CountingMultisetIndex<Entry<I, V>> index(Collection<Entry<I, V>> entries,
-            Function<? super V, FeatureMultiset> features) {
-        return AbstractMultisetIndex.build(new CountingMultisetIndex<Entry<I, V>>(
-                entry -> FeatureMultiset.require(features.apply(entry.value()), "features result").internal(),
-                entry -> true, (entry, table) -> { }, null), entries);
+    /**
+     * Builds with the policies of a {@link MultisetIndex}. They apply to the base and the delta separately, so a
+     * fallback comparator does not order values across the two. The feature count callback runs again for every value
+     * whose layer is rebuilt: all delta values on {@link #apply}, everything on {@link #compact}.
+     */
+    public static <I, V> IncrementalMultisetIndex<I, V> build(Map<I, V> values,
+            Function<? super V, FeatureMultiset> features, MultisetIndex.Options<V> options) {
+        Objects.requireNonNull(values, "values");
+        Objects.requireNonNull(features, "features");
+        Objects.requireNonNull(options, "options");
+        return new IncrementalMultisetIndex<>(LayeredIndex.build(values,
+                entries -> options.index(entries, Entry::value, features)));
     }
 
     /**
@@ -113,6 +120,29 @@ public final class IncrementalMultisetIndex<I, V> {
             if (match != null) found.add(match.value());
         });
         return found.isEmpty() ? null : found.get(0);
+    }
+
+    /**
+     * The least match by {@code order}, or {@code null}. The answer depends only on the indexed content, not on past
+     * updates or compaction, provided {@code order} never calls two different values equal. All candidates are
+     * visited, but {@code predicate} is skipped for a candidate that does not precede the best match so far.
+     * {@code order} may run on the same threads as {@code predicate}.
+     */
+    public V findFirst(FeatureMultiset available, Predicate<? super V> predicate, Comparator<? super V> order) {
+        Objects.requireNonNull(available, "available");
+        Objects.requireNonNull(predicate, "predicate");
+        Objects.requireNonNull(order, "order");
+        int[] keys = available.keys();
+        Comparator<Entry<I, V>> entryOrder = (a, b) -> order.compare(a.value(), b.value());
+        List<Entry<I, V>> best = new ArrayList<>(1);
+        layers.query((index, visible) -> {
+            Entry<I, V> bound = best.isEmpty() ? null : best.get(0);
+            Entry<I, V> match = index.findFirstMatch(available.internal(), keys,
+                    entry -> visible.test(entry) && predicate.test(entry.value()), entryOrder, bound);
+            best.clear();
+            if (match != null) best.add(match);
+        });
+        return best.isEmpty() ? null : best.get(0).value();
     }
 
     /** All matches in an unmodifiable list, in no particular order. */

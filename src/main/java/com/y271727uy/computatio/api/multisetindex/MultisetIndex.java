@@ -32,19 +32,26 @@ public final class MultisetIndex<R> {
         Objects.requireNonNull(values, "values");
         Objects.requireNonNull(featureExtractor, "featureExtractor");
         Objects.requireNonNull(options, "options");
-        CountingMultisetIndex<R> database = new CountingMultisetIndex<>(
-                value -> FeatureMultiset.require(featureExtractor.apply(value), "feature extractor result").internal(),
-                options.supportsParallel,
-                (value, table) -> options.tableConsumer.accept(value, available -> table.match(available.internal())),
-                options.fallbackComparator);
-        AbstractMultisetIndex.build(database, values);
-        return new MultisetIndex<>(database);
+        return new MultisetIndex<>(options.index(values, Function.identity(), featureExtractor));
     }
 
     public R findAny(FeatureMultiset available, Predicate<R> predicate) {
         Objects.requireNonNull(available, "available");
         Objects.requireNonNull(predicate, "predicate");
         return database.findAnyMatch(available.internal(), available.keys(), predicate);
+    }
+
+    /**
+     * The least match by {@code order}, or {@code null}. Unlike {@link #findAny} the answer does not depend on how the
+     * index is laid out, provided {@code order} never calls two different values equal. All candidates are visited,
+     * but {@code predicate} is skipped for a candidate that does not precede the best match so far. {@code order} may
+     * run on the same threads as {@code predicate}.
+     */
+    public R findFirst(FeatureMultiset available, Predicate<? super R> predicate, Comparator<? super R> order) {
+        Objects.requireNonNull(available, "available");
+        Objects.requireNonNull(predicate, "predicate");
+        Objects.requireNonNull(order, "order");
+        return database.findFirstMatch(available.internal(), available.keys(), predicate, order, null);
     }
 
     /** All matches in an unmodifiable list, in no particular order. */
@@ -88,6 +95,11 @@ public final class MultisetIndex<R> {
         return database.fallbackValueCount();
     }
 
+    /**
+     * Build policies, also accepted by {@link IncrementalMultisetIndex}. By default every value without features may
+     * be tested on other threads once there are 1000 of them; pass {@code supportsParallel(value -> false)} when the
+     * query predicate is not thread-safe.
+     */
     public static final class Options<R> {
         private final Predicate<R> supportsParallel;
         private final BiConsumer<R, FeatureCounts> tableConsumer;
@@ -98,6 +110,19 @@ public final class MultisetIndex<R> {
             this.supportsParallel = Objects.requireNonNull(supportsParallel, "supportsParallel");
             this.tableConsumer = Objects.requireNonNull(tableConsumer, "tableConsumer");
             this.fallbackComparator = fallbackComparator;
+        }
+
+        /** Indexes entries that each carry one value, with these policies applied to the value. */
+        <E> CountingMultisetIndex<E> index(Collection<E> entries, Function<? super E, ? extends R> value,
+                Function<? super R, FeatureMultiset> features) {
+            return AbstractMultisetIndex.build(new CountingMultisetIndex<E>(
+                    entry -> FeatureMultiset.require(features.apply(value.apply(entry)), "feature extractor result")
+                            .internal(),
+                    entry -> supportsParallel.test(value.apply(entry)),
+                    (entry, table) -> tableConsumer.accept(value.apply(entry),
+                            available -> table.match(available.internal())),
+                    fallbackComparator == null ? null
+                            : (a, b) -> fallbackComparator.compare(value.apply(a), value.apply(b))), entries);
         }
 
         public static <R> Options<R> defaults() {

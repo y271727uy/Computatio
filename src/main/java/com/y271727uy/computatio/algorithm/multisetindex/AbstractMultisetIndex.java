@@ -6,6 +6,7 @@ import it.unimi.dsi.fastutil.ints.IntArrays;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.Iterator;
 import java.util.List;
 import java.util.function.Consumer;
@@ -151,6 +152,40 @@ public abstract class AbstractMultisetIndex<R> {
             unindexedParallel.parallelStream().filter(predicate).collect(Collectors.toList()).forEach(consumer);
         }
         for (R value : unindexedSerial) if (predicate.test(value)) consumer.accept(value);
+    }
+
+    /**
+     * The least match by {@code order} that precedes {@code bound}, or {@code bound} when there is none; a null bound
+     * admits every match. A value is only passed to {@code predicate} when it precedes the best match so far, except
+     * that values tested in parallel are only held against the best match found before them.
+     */
+    public R findFirstMatch(IntLongMultiset available, int[] inputKeys, Predicate<? super R> predicate,
+                            Comparator<? super R> order, R bound) {
+        FirstMatch<R> first = new FirstMatch<>(order, bound);
+        Predicate<R> better = value -> first.improvedBy(value) && predicate.test(value);
+        if (rootIndexBranch != null && available != null) {
+            collect(rootIndexBranch, available, inputKeys, better, first);
+        }
+        for (R value : unindexedSerial) if (better.test(value)) first.accept(value);
+        if (!unindexedParallel.isEmpty()) {
+            // The best match is only read here; the reduction happens inside the stream.
+            unindexedParallel.parallelStream().filter(better).min(order).ifPresent(first);
+        }
+        return first.best;
+    }
+
+    private static final class FirstMatch<R> implements Consumer<R> {
+        private final Comparator<? super R> order;
+        private R best;
+
+        FirstMatch(Comparator<? super R> order, R bound) {
+            this.order = order;
+            this.best = bound;
+        }
+
+        boolean improvedBy(R value) { return best == null || order.compare(value, best) < 0; }
+
+        @Override public void accept(R value) { best = value; }
     }
 
     private void collect(IndexBranch<R> indexBranch, IntLongMultiset available, int[] inputKeys,
