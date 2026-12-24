@@ -26,19 +26,39 @@ class DependencyIndexTest {
     }
 
     @Test
+    void snapshotsAndCopiesAreIndependent() {
+        DependencyIndex<String> index = new DependencyIndex<>();
+        index.setDependencies("recipe", List.of("tag"));
+        DependencySnapshot<String> old = index.snapshot();
+        DependencyIndex<String> next = old.mutableCopy();
+        next.setDependencies("recipe", List.of("other"));
+        next.setDependencies("late", List.of("tag"));
+        index.setDependencies("recipe", List.of());
+
+        assertEquals(Set.of("recipe"), old.affectedBy("tag"));
+        assertEquals(Set.of("tag"), old.dependenciesOf("recipe"));
+        assertEquals(Set.of("late"), next.affectedBy("tag"));
+        assertEquals(Set.of("recipe"), next.snapshot().affectedBy("other"));
+        assertTrue(index.nodes().isEmpty());
+        assertThrows(UnsupportedOperationException.class, () -> old.dependentsOf("tag").clear());
+    }
+
+    @Test
     void agreesWithTransitiveClosureUnderEdits() {
         Random random = new Random(3);
         for (int sample = 0; sample < 200; sample++) {
             int n = 1 + random.nextInt(15);
-            DependencyIndex<Integer> index = new DependencyIndex<>();
+            DependencyIndex<Integer> edited = new DependencyIndex<>();
             boolean[][] reach = new boolean[n][n];
             for (int edit = 0; edit < 2 * n; edit++) {
                 int node = random.nextInt(n);
                 List<Integer> targets = random.ints(random.nextInt(4), 0, n).boxed().toList();
-                index.setDependencies(node, targets);
+                edited.setDependencies(node, targets);
+                if (random.nextInt(8) == 0) edited = edited.snapshot().mutableCopy();
                 reach[node] = new boolean[n];
                 for (int target : targets) reach[node][target] = true;
             }
+            DependencyView<Integer> index = sample % 2 == 0 ? edited : edited.snapshot();
             for (int k = 0; k < n; k++) for (int i = 0; i < n; i++) for (int j = 0; j < n; j++) {
                 reach[i][j] |= reach[i][k] && reach[k][j];
             }

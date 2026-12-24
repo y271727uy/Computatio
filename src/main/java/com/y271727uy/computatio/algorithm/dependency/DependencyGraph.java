@@ -18,6 +18,14 @@ public final class DependencyGraph<N> {
     private final Map<N, Set<N>> dependencies = new HashMap<>();
     private final Map<N, Set<N>> dependents = new HashMap<>();
 
+    /** An independent copy; it costs time and memory in the number of edges. */
+    public DependencyGraph<N> copy() {
+        DependencyGraph<N> copy = new DependencyGraph<>();
+        dependencies.forEach((node, targets) -> copy.dependencies.put(node, new LinkedHashSet<>(targets)));
+        dependents.forEach((node, sources) -> copy.dependents.put(node, new LinkedHashSet<>(sources)));
+        return copy;
+    }
+
     public void setDependencies(N node, Collection<? extends N> targets) {
         Objects.requireNonNull(node, "node");
         Set<N> next = new LinkedHashSet<>();
