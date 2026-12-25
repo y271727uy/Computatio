@@ -10,6 +10,8 @@ import com.y271727uy.computatio.api.implicatio.Exploration;
 import com.y271727uy.computatio.api.implicatio.Implicatio;
 import com.y271727uy.computatio.api.linear.LinearProgram;
 import com.y271727uy.computatio.api.linear.LinearSolver;
+import com.y271727uy.computatio.api.spatial.SpatialIndex3i;
+import com.y271727uy.computatio.api.spatial.SpatialSearch3i;
 import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -101,5 +103,24 @@ class DocumentedExamplesTest {
         var solver = program.solver();
         assertEquals(LinearSolver.Status.OPTIMAL, solver.solve());
         assertArrayEquals(new double[]{0, 10}, solver.values(), 1e-9);
+    }
+
+    @Test
+    void spatial() {
+        var index = new SpatialIndex3i<String>();
+        index.put(0, 0, 0, "table");
+        index.put(1, 0, 0, "counter");
+        index.put(1, 2, 0, "cabinet");
+        var snap = index.snapshot();
+        assertEquals("table", snap.nearest(0, 0, 0).value());
+
+        var result = SpatialSearch3i.traverse(index, 0, 0, 0, (x, y, z, value, sink) -> {
+            SpatialSearch3i.emitCardinal6(x, y, z, sink);
+            if ("counter".equals(value) && y <= Integer.MAX_VALUE - 2) {
+                sink.accept(x, y + 2, z);
+            }
+        }, 4096);
+        assertEquals(3, result.size());
+        assertTrue(index.isValid(result.stamp()));
     }
 }
