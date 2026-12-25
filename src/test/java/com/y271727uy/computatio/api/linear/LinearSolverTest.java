@@ -3,6 +3,7 @@ package com.y271727uy.computatio.api.linear;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.y271727uy.computatio.api.linear.LinearSolver.Status;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Random;
@@ -186,6 +187,117 @@ class LinearSolverTest {
             var solver = program.solver();
             assertEquals(Status.OPTIMAL, solver.solve());
         }
+    }
+
+    @Test
+    void changesContinueFromTheLastResult() {
+        long first = 0, later = 0;
+        var random = new Random(12);
+        for (int sample = 0; sample < 30; sample++) {
+            // Layers of materials, each made from the one below in three ways. The stock fits one mix of them.
+            int layers = 5, width = 30;
+            var program = new LinearProgram();
+            double[] needed = new double[width];
+            Arrays.fill(needed, 0, 10, 1);
+            var rows = new ArrayList<int[]>();
+            var amounts = new ArrayList<double[]>();
+            for (int l = 0; l < layers; l++) {
+                double[] below = new double[width];
+                for (int i = 0; i < width; i++) for (int route = 0; route < 3; route++) {
+                    int a = random.nextInt(width), b = (a + 1 + random.nextInt(width - 1)) % width;
+                    int uses = 1 + random.nextInt(3), yield = 1 + random.nextInt(3);
+                    rows.add(new int[]{l * width + i, (l + 1) * width + a, (l + 1) * width + b});
+                    amounts.add(new double[]{-yield, uses, 1});
+                    below[a] += needed[i] / 3 / yield * uses;
+                    below[b] += needed[i] / 3 / yield;
+                }
+                needed = below;
+            }
+            int stock = layers * width;
+            for (int i = 0; i < stock; i++) program.atMost(0);
+            for (int i = 0; i < width; i++) program.atMost(needed[i] * 1.0001);
+            int ordered = program.exactly(1), spared = program.atMost(1);
+            int[] tops = new int[11];
+            double[] ones = new double[11];
+            Arrays.fill(ones, 1);
+            for (int i = 0; i < 10; i++) tops[i] = i;
+            tops[10] = ordered;
+            program.column(0, tops, ones);
+            for (int k = 0; k < rows.size(); k++) program.column(0, rows.get(k), amounts.get(k));
+            // One column takes a little of everything.
+            int[] all = new int[stock + width + 1];
+            double[] little = new double[all.length];
+            for (int i = 0; i < stock + width; i++) {
+                all[i] = i;
+                little[i] = (1 + random.nextInt(9)) * 1e-5;
+            }
+            all[stock + width] = spared;
+            little[stock + width] = 1;
+            int spare = program.column(0, all, little);
+
+            var solver = program.solver();
+            assertEquals(Status.OPTIMAL, solver.solve());
+            long before = solver.effort();
+            first += before;
+            double[] worths = new double[program.columnCount()];
+            Arrays.fill(worths, -1e-4);
+            worths[0] = 0;
+            worths[spare] = 1;
+            solver.worth(worths);
+            assertEquals(Status.OPTIMAL, solver.solve());
+            later += solver.effort() - before;
+        }
+        // Losing track of the solution on the way takes far more, or ends without a result.
+        assertTrue(later < 3 * first, first + " then " + later);
+    }
+
+    @Test
+    void lastSolutionStaysWhileItKeepsTheLimits() {
+        var program = new LinearProgram();
+        int wood = program.atMost(6), stone = program.atMost(4);
+        int table = program.column(1, new int[]{wood}, new double[]{1}), wall = program.column(0, new int[]{stone}, new double[]{1});
+        var solver = program.solver();
+        assertFalse(solver.hasValues());
+        solver.solve();
+        solver.worth(new double[]{0, 1});
+        assertEquals(Status.RUNNING, solver.status());
+        assertEquals(6, solver.values()[table], 1e-6);
+        assertThrows(IllegalStateException.class, solver::prices);
+        solver.worth(new double[]{0, 2});
+        assertEquals(6, solver.values()[table], 1e-6);
+        solver.solve();
+        assertEquals(4, solver.values()[wall], 1e-6);
+        solver.limit(stone, 1);
+        assertFalse(solver.hasValues());
+        solver.solve();
+        solver.ban(wall);
+        assertFalse(solver.hasValues());
+        assertThrows(IllegalStateException.class, solver::values);
+        solver.solve();
+        solver.allow(wall);
+        assertEquals(0, solver.values()[wall], 1e-6);
+    }
+
+    @Test
+    void infiniteLimitsAreNone() {
+        double endless = Double.POSITIVE_INFINITY;
+        var program = new LinearProgram();
+        int wood = program.atMost(endless), chairs = program.atMost(3), work = program.atLeast(-endless);
+        program.column(1, new int[]{wood, chairs, work}, new double[]{5, 1, -1});
+        var solver = program.solver();
+        assertEquals(Status.OPTIMAL, solver.solve());
+        assertEquals(3, solver.values()[0], 1e-6);
+        solver.limit(wood, 5);
+        assertEquals(Status.OPTIMAL, solver.solve());
+        assertEquals(1, solver.values()[0], 1e-6);
+        solver.limit(wood, endless);
+        assertEquals(Status.OPTIMAL, solver.solve());
+        assertEquals(3, solver.values()[0], 1e-6);
+        // Limits that nothing could keep are mistakes.
+        assertThrows(IllegalArgumentException.class, () -> solver.limit(wood, -endless));
+        assertThrows(IllegalArgumentException.class, () -> program.atLeast(endless));
+        assertThrows(IllegalArgumentException.class, () -> program.exactly(endless));
+        assertEquals(3, solver.values()[0], 1e-6);
     }
 
     @Test

@@ -26,6 +26,15 @@ public final class SafeMath {
         return SaturatingArithmetic.multiply(left, right);
     }
 
+    /**
+     * How many portions of {@code divisor} are needed for {@code value}, 0 if it is negative.
+     *
+     * @throws IllegalArgumentException if {@code divisor} is less than 1
+     */
+    public static long ceilDiv(long value, long divisor) {
+        return SaturatingArithmetic.ceilDiv(value, divisor);
+    }
+
     public static long subtractFloorZero(long left, long right) {
         return SaturatingArithmetic.subtractFloorZero(left, right);
     }

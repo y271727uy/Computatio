@@ -17,6 +17,12 @@ public final class SaturatingArithmetic {
         return left > Long.MAX_VALUE / right ? Long.MAX_VALUE : left * right;
     }
 
+    /** Rounds up. A negative value counts as zero. */
+    public static long ceilDiv(long value, long divisor) {
+        if (divisor < 1) throw new IllegalArgumentException("divisor must be positive");
+        return value <= 0L ? 0L : 1L + (value - 1L) / divisor;
+    }
+
     public static int addInt(int left, int right) {
         left = Math.max(0, left);
         right = Math.max(0, right);

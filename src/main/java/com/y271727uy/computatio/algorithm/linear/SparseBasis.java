@@ -41,6 +41,8 @@ final class SparseBasis {
     // Only used while rebuilding.
     private final int[] columns, rowCount, start, fill;
     private int done;
+    // Steps before units are unused rests, which leave everything as it is. Steps before core have nothing below the diagonal.
+    private int units, core;
 
     SparseBasis(int rows, int[][] rowsOf, double[][] amountsOf) {
         this.rows = rows;
@@ -98,6 +100,7 @@ final class SparseBasis {
             if (variable >= variables) eliminated(variable - variables, 1, NO_ROWS, NOTHING, NO_ROWS, NOTHING, variable);
             else columns[count++] = variable;
         }
+        units = done;
         // Most columns can be put in triangular order: take those with a single open row while there are any.
         int[] open = new int[count];
         Arrays.fill(rowCount, 0);
@@ -125,6 +128,7 @@ final class SparseBasis {
                 if (!taken[other] && --open[other] == 1) queue[tail++] = other;
             }
         }
+        core = done;
         // The rest is a small dense core. Short columns first keeps it sparse.
         long[] rest = new long[count];
         int left = 0;
@@ -148,12 +152,7 @@ final class SparseBasis {
             count = at.length;
             System.arraycopy(at, 0, list, 0, count);
         } else {
-            for (int k = 0; k < done; k++) {
-                if (lower[k].length == 0) continue;
-                double by = work[order[k]];
-                if (by == 0) continue;
-                for (int e = 0; e < lower[k].length; e++) work[lowerRows[k][e]] -= by * lower[k][e];
-            }
+            for (int k = core; k < done; k++) subtract(work, work[order[k]], lowerRows[k], lower[k]);
             count = 0;
             double largest = 0;
             for (int i = 0; i < rows; i++) {
@@ -224,40 +223,36 @@ final class SparseBasis {
 
     /** Replace a combination of rows by the amounts of the basic variables that yield it. */
     void solve(double[] x) {
-        for (int k = 0; k < rows; k++) {
-            double by = x[order[k]];
-            if (by != 0) for (int e = 0; e < lower[k].length; e++) x[lowerRows[k][e]] -= by * lower[k][e];
-        }
-        for (int k = rows - 1; k >= 0; k--) {
+        for (int k = core; k < rows; k++) subtract(x, x[order[k]], lowerRows[k], lower[k]);
+        for (int k = rows - 1; k >= units; k--) {
             double by = x[order[k]];
             if (by == 0) continue;
             x[order[k]] = by /= diagonal[k];
-            for (int e = 0; e < upper[k].length; e++) x[upperRows[k][e]] -= by * upper[k][e];
+            subtract(x, by, upperRows[k], upper[k]);
         }
         for (int k = 0; k < updates; k++) {
             double by = x[updateRow[k]];
             if (by == 0) continue;
             x[updateRow[k]] = by /= updatePivot[k];
-            for (int e = 0; e < update[k].length; e++) x[updateRows[k][e]] -= by * update[k][e];
+            subtract(x, by, updateRows[k], update[k]);
         }
+    }
+
+    private static void subtract(double[] x, double by, int[] at, double[] amounts) {
+        if (by != 0) for (int e = 0; e < at.length; e++) x[at[e]] -= by * amounts[e];
+    }
+
+    private static double rest(double[] x, double sum, int[] at, double[] amounts) {
+        for (int e = 0; e < at.length; e++) sum -= amounts[e] * x[at[e]];
+        return sum;
     }
 
     /** Replace values of the basic variables by the row prices that explain them. */
     void solveTransposed(double[] x) {
         for (int k = updates - 1; k >= 0; k--) {
-            double sum = x[updateRow[k]];
-            for (int e = 0; e < update[k].length; e++) sum -= update[k][e] * x[updateRows[k][e]];
-            x[updateRow[k]] = sum / updatePivot[k];
+            x[updateRow[k]] = rest(x, x[updateRow[k]], updateRows[k], update[k]) / updatePivot[k];
         }
-        for (int k = 0; k < rows; k++) {
-            double sum = x[order[k]];
-            for (int e = 0; e < upper[k].length; e++) sum -= upper[k][e] * x[upperRows[k][e]];
-            x[order[k]] = sum / diagonal[k];
-        }
-        for (int k = rows - 1; k >= 0; k--) {
-            double sum = x[order[k]];
-            for (int e = 0; e < lower[k].length; e++) sum -= lower[k][e] * x[lowerRows[k][e]];
-            x[order[k]] = sum;
-        }
+        for (int k = units; k < rows; k++) x[order[k]] = rest(x, x[order[k]], upperRows[k], upper[k]) / diagonal[k];
+        for (int k = rows - 1; k >= core; k--) x[order[k]] = rest(x, x[order[k]], lowerRows[k], lower[k]);
     }
 }

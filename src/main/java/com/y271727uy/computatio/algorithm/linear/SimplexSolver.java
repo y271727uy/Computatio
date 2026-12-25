@@ -29,6 +29,9 @@ public final class SimplexSolver {
     private final int rows, columns;
     private final int[][] rowsOf;
     private final double[][] amountsOf;
+    // The same columns in one piece, as every pivot reads them all: those of j are first[j] to first[j + 1].
+    private final int[] first, at;
+    private final double[] amounts;
     private final double[] rowScale, columnScale;
     private final double[] size;
     private final double[] objective, cost;
@@ -46,6 +49,8 @@ public final class SimplexSolver {
     private Phase phase = Phase.START;
     // Whether the basis is worth repairing directly, because only limits changed since it was optimal.
     private boolean optimal;
+    // Whether the basis still suits the limits, because at most the objective changed since it was optimal.
+    private boolean usable;
     // Whether the relaxed problem has had its turn.
     private boolean relaxed;
     private long pivots, begun;
@@ -66,6 +71,14 @@ public final class SimplexSolver {
         rowScale = new double[rows];
         columnScale = new double[columns];
         scale(kinds);
+        first = new int[columns + 1];
+        for (int j = 0; j < columns; j++) first[j + 1] = first[j] + rowsOf[j].length;
+        at = new int[first[columns]];
+        amounts = new double[at.length];
+        for (int j = 0; j < columns; j++) {
+            System.arraycopy(rowsOf[j], 0, at, first[j], rowsOf[j].length);
+            System.arraycopy(amountsOf[j], 0, amounts, first[j], rowsOf[j].length);
+        }
         size = new double[columns];
         for (int j = 0; j < columns; j++) {
             double sum = 1;
@@ -134,20 +147,20 @@ public final class SimplexSolver {
 
     public void limit(int row, double limit) {
         real[row] = limit * rowScale[row];
-        resume(optimal);
+        resume(optimal, false);
     }
 
     public void objective(double[] changed) {
         System.arraycopy(changed, 0, objective, 0, columns);
         price();
-        resume(false);
+        resume(false, usable);
     }
 
     /** A banned column stays at zero. */
     public void ban(int column, boolean banned) {
         if (fixed[column] == banned) return;
         fixed[column] = banned;
-        resume(optimal && banned);
+        resume(optimal && banned, usable && !(banned && basis.rowOf[column] >= 0));
     }
 
     /**
@@ -161,8 +174,9 @@ public final class SimplexSolver {
         basis.rowOf[column] = row;
     }
 
-    private void resume(boolean repairable) {
+    private void resume(boolean repairable, boolean suitable) {
         optimal = repairable;
+        usable = suitable;
         status = Status.RUNNING;
         phase = Phase.START;
         values = null;
@@ -299,8 +313,30 @@ public final class SimplexSolver {
     private boolean start() {
         begun = pivots;
         relaxed = false;
+        boolean suitable = usable;
+        usable = false;
         if (optimal) return begin(real, Phase.REPAIR);
-        return relax();
+        return suitable ? loosen() : relax();
+    }
+
+    // Raises every basic variable a little, so that the last solution stays one and yet nothing stalls.
+    private boolean loosen() {
+        if (!begin(real, Phase.OPTIMIZE)) return false;
+        if (phase != Phase.OPTIMIZE) return relax();
+        double[] wider = real.clone();
+        var random = new Random(1);
+        for (int i = 0; i < rows; i++) {
+            if (fixed[basis.basic[i]]) continue;
+            raise(wider, i, 1e-6 * (1 + random.nextDouble()) * Math.max(1, Math.min(Math.abs(value[i]), 1000)));
+        }
+        return begin(wider, Phase.OPTIMIZE);
+    }
+
+    // Changes the limits so that the basic variable of this row grows by this much, and nothing else changes.
+    private void raise(double[] limits, int row, double by) {
+        int variable = basis.basic[row];
+        if (variable >= columns) limits[variable - columns] += by;
+        else for (int k = first[variable]; k < first[variable + 1]; k++) limits[at[k]] += by * amounts[k];
     }
 
     private boolean relax() {
@@ -323,13 +359,21 @@ public final class SimplexSolver {
         if (!basis.rebuild()) return stop(Status.UNDECIDED);
         System.arraycopy(bound, 0, value, 0, rows);
         basis.solve(value);
-        if (phase == Phase.OPTIMIZE && !feasible()) phase = Phase.FEASIBLE;
+        if (phase == Phase.OPTIMIZE && !feasible()) {
+            if (bound == real) phase = Phase.FEASIBLE;
+            // The limits are not the real ones anyway, so give way a little more instead of starting over.
+            else for (int i = 0; i < rows; i++) if (violation(i) != 0) {
+                double wanted = fixed[basis.basic[i]] ? 0 : 1e-6;
+                raise(bound, i, wanted - value[i]);
+                value[i] = wanted;
+            }
+        }
         return true;
     }
 
     private boolean stop(Status verdict) {
         status = verdict;
-        optimal = verdict == Status.OPTIMAL;
+        optimal = usable = verdict == Status.OPTIMAL;
         return false;
     }
 
@@ -402,7 +446,10 @@ public final class SimplexSolver {
         // Large problems may need about one pivot per row. Many more mean that it goes round in circles.
         if (++repairs > 3 * rows + 1000) return abandon();
         int entering = entering(leaving, violation(leaving));
-        if (entering < 0) return abandon();
+        if (entering < 0) {
+            if (basis.updates() > 0) return refresh();
+            return hopeless(leaving) ? stop(Status.INFEASIBLE) : abandon();
+        }
         double[] change = column(entering);
         basis.solve(change);
         if (Math.abs(change[leaving]) < SMALLEST_PIVOT) return basis.updates() > 0 ? refresh() : abandon();
@@ -441,6 +488,18 @@ public final class SimplexSolver {
         return entering;
     }
 
+    // If nothing can make up for a violation, its row alone shows that there is no solution.
+    private boolean hopeless(int row) {
+        conflict = new int[rows];
+        conflict[row] = -violation(row);
+        double[] y = explained;
+        for (int i = 0; i < rows; i++) y[i] = conflict[i];
+        basis.solveTransposed(y);
+        if (impossible(y)) return true;
+        conflict = null;
+        return false;
+    }
+
     // Leave it to the primal method, which also tells for certain whether there is a solution.
     private boolean abandon() { return relaxed ? begin(real, Phase.FEASIBLE) : relax(); }
 
@@ -468,10 +527,8 @@ public final class SimplexSolver {
 
     private double dot(int variable, double[] by) {
         if (variable >= columns) return by[variable - columns];
-        int[] at = rowsOf[variable];
-        double[] amounts = amountsOf[variable];
         double sum = 0;
-        for (int k = 0; k < at.length; k++) sum += amounts[k] * by[at[k]];
+        for (int k = first[variable], end = first[variable + 1]; k < end; k++) sum += amounts[k] * by[at[k]];
         return sum;
     }
 

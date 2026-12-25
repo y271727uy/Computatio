@@ -70,12 +70,14 @@ public final class LinearSolver {
     }
 
     private final SimplexSolver solver;
-    private final int rows;
+    private final SimplexSolver.Kind[] kinds;
     private final int columns;
+    // The last solution, as long as it still keeps all limits.
+    private double[] last;
 
-    LinearSolver(SimplexSolver solver, int rows, int columns) {
+    LinearSolver(SimplexSolver solver, SimplexSolver.Kind[] kinds, int columns) {
         this.solver = solver;
-        this.rows = rows;
+        this.kinds = kinds;
         this.columns = columns;
     }
 
@@ -111,16 +113,28 @@ public final class LinearSolver {
     public long effort() { return solver.effort(); }
 
     /**
-     * How much of each column to use. Fractions in general.
+     * Whether there is a solution to take. Once there is one, it stays available while only worths change or bans are
+     * lifted, even if the solver is not finished or gave up. So it is safe to stop looking for a better one at any time.
      *
-     * <p>中文：每列用多少，一般是小数。</p>
+     * <p>中文：是否有可取用的解。得到解之后，只要没有改限额、也没有禁用列，它就一直可用，哪怕求解器还没算完或已放弃。
+     * 所以寻找更好的解时，可以随时停下。</p>
+     */
+    public boolean hasValues() { return solver.status() == SimplexSolver.Status.OPTIMAL || last != null; }
+
+    /**
+     * How much of each column to use. Fractions in general. The best choice if the status is {@link Status#OPTIMAL},
+     * otherwise the last one that was, which keeps all limits but was meant for other worths.
      *
-     * @throws IllegalStateException unless the status is {@link Status#OPTIMAL}（状态不是 {@link Status#OPTIMAL}）
+     * <p>中文：每列用多少，一般是小数。状态为 {@link Status#OPTIMAL} 时是最优解；否则是上一次的最优解，它满足所有限额，但对应的是修改前的价值。</p>
+     *
+     * @throws IllegalStateException unless {@link #hasValues}（{@link #hasValues} 为假）
      */
     public double[] values() {
-        require(Status.OPTIMAL);
-        return solver.values().clone();
+        if (!hasValues()) throw new IllegalStateException("There is no solution, status is " + status());
+        return (solver.status() == SimplexSolver.Status.OPTIMAL ? solver.values() : last).clone();
     }
+
+    private void keep() { if (solver.status() == SimplexSolver.Status.OPTIMAL) last = solver.values(); }
 
     /**
      * How much the best worth changes per unit by which the limit of each row is raised, as long as the change is
@@ -155,12 +169,14 @@ public final class LinearSolver {
     }
 
     /**
-     * Replaces the limit of a row. The solver is no longer finished then.
+     * Replaces the limit of a row, infinite for none. The solver is no longer finished then.
      *
      * <p>中文：更换某一行的限额。之后需要继续求解。</p>
      */
     public void limit(int row, double limit) {
-        solver.limit(Objects.checkIndex(row, rows), LinearProgram.finite(limit));
+        double taken = LinearProgram.limit(kinds[Objects.checkIndex(row, kinds.length)], limit);
+        last = null;
+        solver.limit(row, taken);
     }
 
     /**
@@ -171,6 +187,7 @@ public final class LinearSolver {
     public void worth(double[] worths) {
         if (worths.length != columns) throw new IllegalArgumentException("Each column needs one worth");
         for (double worth : worths) LinearProgram.finite(worth);
+        keep();
         solver.objective(worths);
     }
 
@@ -179,12 +196,20 @@ public final class LinearSolver {
      *
      * <p>中文：禁用某一列。之后需要继续求解。</p>
      */
-    public void ban(int column) { solver.ban(Objects.checkIndex(column, columns), true); }
+    public void ban(int column) {
+        Objects.checkIndex(column, columns);
+        last = null;
+        solver.ban(column, true);
+    }
 
     /**
      * Lifts a {@link #ban}. The solver is no longer finished then.
      *
      * <p>中文：解除 {@link #ban}。之后需要继续求解。</p>
      */
-    public void allow(int column) { solver.ban(Objects.checkIndex(column, columns), false); }
+    public void allow(int column) {
+        Objects.checkIndex(column, columns);
+        keep();
+        solver.ban(column, false);
+    }
 }

@@ -1,6 +1,7 @@
 package com.y271727uy.computatio.api.math;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigInteger;
 import java.util.Random;
@@ -22,6 +23,8 @@ class SafeMathTest {
             assertEquals(x.add(y).min(LONG_MAX).longValue(), SafeMath.saturatingAdd(a, b));
             assertEquals(x.multiply(y).min(LONG_MAX).longValue(), SafeMath.saturatingMultiply(a, b));
             assertEquals(x.subtract(y).max(BigInteger.ZERO).longValue(), SafeMath.subtractFloorZero(a, b));
+            if (b > 0) assertEquals(x.add(y).subtract(BigInteger.ONE).divide(y).longValue(), SafeMath.ceilDiv(a, b));
+            else assertThrows(IllegalArgumentException.class, () -> SafeMath.ceilDiv(a, b));
         }
     }
 

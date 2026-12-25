@@ -22,14 +22,18 @@ import java.util.Objects;
  * }</pre>
  * <p><b>Limits:</b> no whole numbers, and no column below zero (split it into two with opposite signs instead). Only
  * amounts other than zero are stored, so many rows are fine as long as each column touches few of them.</p>
+ * <p>An infinite limit means that there is none. Limits beyond 1e300 are treated as 1e300.</p>
  * <p>Mutable and not thread-safe. Solvers do not notice later changes.</p>
  *
  * <p>中文：描述一个线性规划：决定每列用多少（不能小于零），使每行都不突破限额，且总价值尽量高。行和列按加入顺序从 0 编号。要求最小值时，把价值取负。
  * 用法见上面的示例。</p>
  * <p><b>限制：</b>不支持整数约束；列不能小于零（需要时拆成符号相反的两列）。只存储非零数量，所以行很多也没关系，只要每列涉及的行不多。
- * 对象可变，非线程安全；已创建的求解器不受之后修改的影响。</p>
+ * 限额为无穷大表示没有限额，超出 1e300 的按 1e300 计算。对象可变，非线程安全；已创建的求解器不受之后修改的影响。</p>
  */
 public final class LinearProgram {
+    // Leaves room for scaling.
+    private static final double MOST = 1e300;
+
     private final List<SimplexSolver.Kind> kinds = new ArrayList<>();
     private final List<Double> limits = new ArrayList<>();
     private final List<Double> worths = new ArrayList<>();
@@ -58,7 +62,7 @@ public final class LinearProgram {
     public int exactly(double limit) { return row(SimplexSolver.Kind.EXACTLY, limit); }
 
     private int row(SimplexSolver.Kind kind, double limit) {
-        limits.add(finite(limit));
+        limits.add(limit(kind, limit));
         kinds.add(kind);
         return kinds.size() - 1;
     }
@@ -120,7 +124,14 @@ public final class LinearProgram {
     public LinearSolver solver() {
         return new LinearSolver(new SimplexSolver(kinds.toArray(SimplexSolver.Kind[]::new), doubles(limits),
             doubles(worths), rowsOf.toArray(int[][]::new), amountsOf.stream().map(double[]::clone).toArray(double[][]::new)),
-            rowCount(), columnCount());
+            kinds.toArray(SimplexSolver.Kind[]::new), columnCount());
+    }
+
+    /** The limit as the solver takes it: a huge one instead of none. */
+    static double limit(SimplexSolver.Kind kind, double limit) {
+        boolean none = kind == SimplexSolver.Kind.AT_MOST && limit == Double.POSITIVE_INFINITY
+            || kind == SimplexSolver.Kind.AT_LEAST && limit == Double.NEGATIVE_INFINITY;
+        return Math.max(-MOST, Math.min(MOST, none ? limit : finite(limit)));
     }
 
     private static double[] doubles(List<Double> source) {

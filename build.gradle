@@ -4,7 +4,7 @@ plugins {
 }
 
 group = 'com.y271727uy'
-def baseVersion = '0.1.6'
+def baseVersion = '0.1.7'
 def snapshot = providers.gradleProperty('snapshot').isPresent()
 version = snapshot ? "${baseVersion}-SNAPSHOT" : baseVersion
 
