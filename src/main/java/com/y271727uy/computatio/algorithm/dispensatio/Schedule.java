@@ -97,6 +97,7 @@ final class Schedule {
         var rounds = new ArrayList<Round>();
         while (!order.isEmpty()) {
             if (rounds.size() >= most) return null;
+            var before = manner == Manner.SUPPLIERS_FIRST ? have.clone() : null;
             var steps = onDemand != null ? onDemand.lap(order) : new ArrayList<Step>();
             if (onDemand == null) for (int p : order) {
                 var step = largest(model.processes.get(p), p, left.get(p).min(share.get(p)), quota.get(p), have);
@@ -122,6 +123,10 @@ final class Schedule {
                 }
             }
             if (more.signum() > 0) more = more.min(repeats(model, steps, have));
+            if (more.signum() > 0 && before != null && rounds.size() < most / 2) {
+                PlannerAmount cap = doublingCap(model, steps, before, have, left, quota);
+                if (cap != null) more = more.min(cap);
+            }
             if (more.signum() > 0) for (var step : steps) {
                 apply(model, step, more, have);
                 take(step, more, left, quota);
@@ -155,6 +160,74 @@ final class Schedule {
     }
 
     private static PlannerAmount least(PlannerAmount a, PlannerAmount b) { return a == null ? b : a.min(b); }
+
+    /**
+     * When a lap strictly increases stock of a node that actually limited a step's batch size (while all
+     * non-growing inputs already have room to scale up), cap the repetition count to the laps needed to at
+     * least double that growing bottleneck so the next round dispatches a larger parallel batch.
+     */
+    private static PlannerAmount doublingCap(
+        Model<?, ?> model,
+        List<Step> steps,
+        PlannerAmount[] before,
+        PlannerAmount[] have,
+        Map<Integer, PlannerAmount> left,
+        Map<Integer, PlannerAmount[][]> quota
+    ) {
+        PlannerAmount cap = null;
+        for (var step : steps) {
+            if (left.get(step.process).signum() <= 0) continue;
+            var process = model.processes.get(step.process);
+            var rest = quota.get(step.process);
+            PlannerAmount nextBatch = step.times.add(1);
+            boolean nonGrowingHasRoom = true;
+            PlannerAmount stepCap = null;
+
+            for (int s = 0; s < process.needs().length; s++) {
+                PlannerAmount neededNext = process.needs()[s].multiply(nextBatch);
+                PlannerAmount availBefore = PlannerAmount.ZERO;
+                PlannerAmount netGain = PlannerAmount.ZERO;
+                PlannerAmount maxQuota = PlannerAmount.ZERO;
+
+                for (int k = 0; k < process.options()[s].length; k++) {
+                    int node = process.options()[s][k];
+                    // quota already had 1 lap subtracted, so add step.used back to compare against before[]
+                    PlannerAmount qBefore = rest[s][k].add(step.used[s][k]);
+                    maxQuota = maxQuota.add(qBefore);
+                    availBefore = availBefore.add(before[node].min(qBefore));
+                    PlannerAmount gain = have[node].subtract(before[node]);
+                    if (gain.signum() > 0 && rest[s][k].signum() > 0) {
+                        netGain = netGain.add(gain);
+                    }
+                }
+
+                if (maxQuota.compareTo(neededNext) < 0) {
+                    nonGrowingHasRoom = false;
+                    break;
+                }
+                if (netGain.signum() > 0) {
+                    if (availBefore.compareTo(neededNext) < 0) {
+                        // Laps needed so availBefore + (1 + extra) * netGain >= max(2 * availBefore, neededNext)
+                        PlannerAmount targetGain = availBefore.max(neededNext.subtract(availBefore));
+                        PlannerAmount totalLaps = targetGain.ceilDiv(netGain);
+                        PlannerAmount extra = totalLaps.compareTo(PlannerAmount.ONE) > 0
+                            ? totalLaps.subtract(1)
+                            : PlannerAmount.ZERO;
+                        stepCap = stepCap == null ? extra : stepCap.max(extra);
+                    }
+                } else if (availBefore.compareTo(neededNext) < 0) {
+                    // Limited by a non-growing resource; doubling cannot increase this step's batch size.
+                    nonGrowingHasRoom = false;
+                    break;
+                }
+            }
+
+            if (nonGrowingHasRoom && stepCap != null) {
+                cap = least(cap, stepCap);
+            }
+        }
+        return cap;
+    }
 
     static Step largest(Model.Process process, int p, PlannerAmount most, PlannerAmount[][] quota, PlannerAmount[] have) {
         for (int s = 0; s < quota.length; s++) {
