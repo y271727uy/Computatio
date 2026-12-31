@@ -45,6 +45,7 @@ public final class AllotmentSolver<N, P> {
     private static final int MAX_PREPARED = 8;
     private static final int MAX_NESTED = 2;
     private static final long MAX_PART_EFFORT = 20_000_000;
+    private static final int MAX_EXCLUSIVE_PRIORITY_TIERS = 4;
 
     final Model<N, P> model;
     private final long maxEffort;
@@ -110,11 +111,29 @@ public final class AllotmentSolver<N, P> {
     private List<Integer> unreachable = List.of();
     private PlannerAmount[] weights;
 
+    // Optional priority-tier coordinator (only active at depth 0 when competing priorities exist).
+    private Priorities.Analysis priorityAnalysis;
+    private int priorityTier;
+    private Model<N, P> weightedModel;
+    private AllotmentSolver<N, P> tierSolver;
+
     /** With {@code quick}, the first solution will do, whatever it costs. */
     public AllotmentSolver(Model<N, P> model, long maxEffort, long maxImprovement, boolean quick) {
-        this(model, maxEffort, maxImprovement, 0, Set.of());
+        this(model, maxEffort, maxImprovement, quick, Set.of(), true);
+    }
+
+    private AllotmentSolver(Model<N, P> model, long maxEffort, long maxImprovement, boolean quick, Set<Integer> dead, boolean checkPriorities) {
+        this(model, maxEffort, maxImprovement, 0, dead);
         this.quick = quick;
-        phase = Phase.FIRST;
+        this.phase = Phase.FIRST;
+        if (checkPriorities) {
+            var analysis = Priorities.analyze(model);
+            if (analysis.maxRelRank() > 0) {
+                this.priorityAnalysis = analysis;
+                this.priorityTier = 0;
+                this.tierSolver = new AllotmentSolver<>(model, maxEffort, maxImprovement, quick, analysis.excludedAboveTier(0), false);
+            }
+        }
     }
 
     private AllotmentSolver(Model<N, P> model, long maxEffort, long maxImprovement, int depth, Set<Integer> dead) {
@@ -136,6 +155,7 @@ public final class AllotmentSolver<N, P> {
 
     /** Does a small piece of work. False once finished. */
     public boolean step() {
+        if (priorityAnalysis != null) return stepPriority();
         if (status != Status.RUNNING) return false;
         if (effort > maxEffort) return finish();
         switch (phase) {
@@ -151,6 +171,74 @@ public final class AllotmentSolver<N, P> {
         }
         if (quick && best != null && status == Status.RUNNING) finish();
         return status == Status.RUNNING;
+    }
+
+    private boolean stepPriority() {
+        if (status != Status.RUNNING) return false;
+        if (effort > maxEffort) {
+            if (best == null && tierSolver != null && tierSolver.best != null) {
+                best = tierSolver.best;
+                bestCost = priorityTier == 0 ? tierSolver.bestCost : realCost(model, best);
+                bound = priorityTier == 0 ? tierSolver.bound : PlannerAmount.ZERO;
+            }
+            tierSolver = null;
+            return finish();
+        }
+        long before = tierSolver.effort;
+        boolean running = tierSolver.step();
+        effort += tierSolver.effort - before;
+        if (priorityTier == 0 && tierSolver.best != null) {
+            best = tierSolver.best;
+            bestCost = tierSolver.bestCost;
+            bound = tierSolver.bound;
+        }
+        if (running) {
+            if (effort > maxEffort) {
+                if (best == null && tierSolver.best != null) {
+                    best = tierSolver.best;
+                    bestCost = priorityTier == 0 ? tierSolver.bestCost : realCost(model, best);
+                    bound = priorityTier == 0 ? tierSolver.bound : PlannerAmount.ZERO;
+                }
+                tierSolver = null;
+                return finish();
+            }
+            return true;
+        }
+        if (tierSolver.status == Status.SOLVED) {
+            best = tierSolver.best;
+            bestCost = priorityTier == 0 ? tierSolver.bestCost : realCost(model, tierSolver.best);
+            bound = priorityTier == 0 ? tierSolver.bound : PlannerAmount.ZERO;
+            tierSolver = null;
+            status = Status.SOLVED;
+            return false;
+        }
+        if (priorityTier >= priorityAnalysis.maxRelRank() || effort > maxEffort) {
+            status = priorityTier >= priorityAnalysis.maxRelRank() ? tierSolver.status : Status.UNDECIDED;
+            unreachable = tierSolver.unreachable;
+            weights = tierSolver.weights;
+            tierSolver = null;
+            return false;
+        }
+        int maxExclusive = Math.min(priorityAnalysis.maxRelRank(), MAX_EXCLUSIVE_PRIORITY_TIERS);
+        priorityTier = priorityTier + 1 < maxExclusive ? priorityTier + 1 : priorityAnalysis.maxRelRank();
+        if (weightedModel == null) weightedModel = priorityAnalysis.weightedModel(model);
+        var excluded = priorityTier >= priorityAnalysis.maxRelRank()
+            ? Set.<Integer>of()
+            : priorityAnalysis.excludedAboveTier(priorityTier);
+        tierSolver = new AllotmentSolver<>(weightedModel, Math.max(1L, maxEffort - effort), maxImprovement, quick, excluded, false);
+        return true;
+    }
+
+    private static PlannerAmount realCost(Model<?, ?> original, List<Schedule.Round> rounds) {
+        var total = PlannerAmount.ZERO;
+        for (var round : rounds) {
+            var lap = PlannerAmount.ZERO;
+            for (var step : round.steps()) {
+                lap = lap.add(step.times().multiply(original.processes.get(step.process()).cost()));
+            }
+            total = total.add(lap.multiply(round.times()));
+        }
+        return total;
     }
 
     private boolean finish() {
@@ -172,7 +260,7 @@ public final class AllotmentSolver<N, P> {
         targets = new ArrayList<>();
         for (int n = 0; n < model.nodes.size(); n++) if (model.demand[n].compareTo(model.stock[n]) > 0) targets.add(n);
         if (!targets.isEmpty()) {
-            var routes = quick ? new FirstRoute(model) : null;
+            var routes = quick ? new FirstRoute(model, dead) : null;
             if (!quick) indexed = model.kept(dead);
             effort += model.processes.size();
             required = Arrays.copyOf(model.demand, model.nodes.size());

@@ -287,6 +287,7 @@ public final class Dispensatio<N, P> {
         private final Builder<N, P> owner;
         private final P value;
         private final long cost;
+        private int priority;
         // Null once added.
         private Parts<N> parts;
 
@@ -364,13 +365,27 @@ public final class Dispensatio<N, P> {
         }
 
         /**
+         * Sets the priority used when competing processes yield the same demanded output. Higher values are preferred
+         * even if they take more steps or higher cost; equal priorities are compared by {@code cost}. Sole producers of
+         * a node and unrequested byproducts are unaffected. Defaults to 0.
+         *
+         * <p>中文：设置竞争同一需求产物时的优先级。数值越大越优先，哪怕需要更多步骤或更高成本；同优先级再按 {@code cost} 比较。
+         * 某产物的唯一配方或未被需求的副产物不受影响。默认为 0。</p>
+         */
+        public Process<N, P> priority(int priority) {
+            parts();
+            this.priority = priority;
+            return this;
+        }
+
+        /**
          * Finishes the process and adds it to the problem.
          *
          * <p>中文：完成描述并把工序加入题目。</p>
          */
         public Builder<N, P> add() {
             var parts = parts();
-            owner.model().process(value, cost, parts.needs, parts.inputs, parts.outputs, parts.yields);
+            owner.model().process(value, cost, priority, parts.needs, parts.inputs, parts.outputs, parts.yields);
             this.parts = null;
             parts.clear();
             owner.spare = parts;

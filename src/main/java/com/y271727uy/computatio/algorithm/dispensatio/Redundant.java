@@ -89,7 +89,7 @@ final class Redundant {
     }
 
     static boolean replaces(Model.Process a, Model.Process b) {
-        if (a.cost() > b.cost() || !choices(a, b)) return false;
+        if (a.priority() < b.priority() || a.cost() > b.cost() || !choices(a, b)) return false;
         for (int s = 0; s < a.needs().length; s++) if (a.options()[s].length == 1 && !suits(a, b, a.options()[s][0])) return false;
         // Whatever only b needs is saved, but it may also leave more of it.
         for (int output : b.outputs()) if (!suits(a, b, output)) return false;

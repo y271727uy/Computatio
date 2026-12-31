@@ -26,13 +26,19 @@ public final class Model<N, P> {
         private final int[][] options;
         private final int[] outputs;
         private final long cost;
+        private final int priority;
 
         Process(PlannerAmount[] needs, int[][] options, int[] outputs, PlannerAmount[] yields, long cost) {
+            this(needs, options, outputs, yields, cost, 0);
+        }
+
+        Process(PlannerAmount[] needs, int[][] options, int[] outputs, PlannerAmount[] yields, long cost, int priority) {
             this.needs = needs;
             this.options = options;
             this.outputs = outputs;
             this.yields = yields;
             this.cost = cost;
+            this.priority = priority;
         }
 
         double need(int s) { return Model.about(needs[s]); }
@@ -57,6 +63,8 @@ public final class Model<N, P> {
         PlannerAmount[] yields() { return yields; }
 
         long cost() { return cost; }
+
+        int priority() { return priority; }
     }
 
     final List<N> nodes;
@@ -69,6 +77,8 @@ public final class Model<N, P> {
     private Indexed whole;
     // For each node an array with nothing else, which the many processes that mention only that node have in common.
     private int[][] alone = {};
+    private int minPriority = Integer.MAX_VALUE;
+    private int maxPriority = Integer.MIN_VALUE;
 
     /** Some processes as a graph, with what each of them costs. */
     record Indexed(ImplicationGraph<Integer, Integer> graph, LinearRates rates) {}
@@ -88,8 +98,12 @@ public final class Model<N, P> {
         var copy = new Model<>(new ArrayList<>(nodes), new ArrayList<>(values), new ArrayList<>(processes), new HashMap<>(ids));
         copy.stock = stock.clone();
         copy.demand = demand.clone();
+        copy.minPriority = minPriority;
+        copy.maxPriority = maxPriority;
         return copy;
     }
+
+    boolean hasDifferentPriorities() { return !processes.isEmpty() && minPriority < maxPriority; }
 
     public boolean knows(N node) { return ids.containsKey(node); }
 
@@ -132,11 +146,18 @@ public final class Model<N, P> {
 
     /** Each input has an amount and the nodes it may be taken from. The outputs must be distinct. */
     public void process(P value, long cost, List<PlannerAmount> needs, List<Collection<? extends N>> inputs, List<N> outputs, List<PlannerAmount> yields) {
+        process(value, cost, 0, needs, inputs, outputs, yields);
+    }
+
+    /** Each input has an amount and the nodes it may be taken from. The outputs must be distinct. */
+    public void process(P value, long cost, int priority, List<PlannerAmount> needs, List<Collection<? extends N>> inputs, List<N> outputs, List<PlannerAmount> yields) {
         var options = new int[needs.size()][];
         for (int s = 0; s < options.length; s++) options[s] = ids(inputs.get(s));
         int[] yielded = ids(outputs);
         values.add(value);
-        processes.add(new Process(needs.toArray(new PlannerAmount[options.length]), options, yielded, yields.toArray(new PlannerAmount[yielded.length]), cost));
+        processes.add(new Process(needs.toArray(new PlannerAmount[options.length]), options, yielded, yields.toArray(new PlannerAmount[yielded.length]), cost, priority));
+        if (priority < minPriority) minPriority = priority;
+        if (priority > maxPriority) maxPriority = priority;
     }
 
     private int[] alone(N node) {
@@ -162,15 +183,32 @@ public final class Model<N, P> {
     /** Adds a process that yields one of a node from nothing. */
     void source(int node, long cost) {
         values.add(null);
-        processes.add(new Process(new PlannerAmount[0], new int[0][], new int[]{node}, new PlannerAmount[]{PlannerAmount.ONE}, cost));
+        processes.add(new Process(new PlannerAmount[0], new int[0][], new int[]{node}, new PlannerAmount[]{PlannerAmount.ONE}, cost, 0));
+        if (0 < minPriority) minPriority = 0;
+        if (0 > maxPriority) maxPriority = 0;
     }
 
     /** The same nodes and processes at other costs; sources may be added without changing this model. */
     Model<N, P> free() {
         var result = new Model<>(nodes, new ArrayList<>(values), new ArrayList<>(processes.size()), ids);
-        for (var p : processes) result.processes.add(new Process(p.needs, p.options, p.outputs, p.yields, 0));
+        for (var p : processes) result.processes.add(new Process(p.needs, p.options, p.outputs, p.yields, 0, 0));
+        if (!result.processes.isEmpty()) result.minPriority = result.maxPriority = 0;
         result.stock = stock.clone();
         result.demand = demand.clone();
+        return result;
+    }
+
+    /** The same nodes, stock, demand, and process priorities with replacement costs per process. */
+    Model<N, P> withCosts(long[] costs) {
+        var result = new Model<>(nodes, values, new ArrayList<>(processes.size()), ids);
+        for (int p = 0; p < processes.size(); p++) {
+            var each = processes.get(p);
+            result.processes.add(new Process(each.needs, each.options, each.outputs, each.yields, costs[p], each.priority));
+        }
+        result.stock = stock;
+        result.demand = demand;
+        result.minPriority = minPriority;
+        result.maxPriority = maxPriority;
         return result;
     }
 
@@ -180,6 +218,8 @@ public final class Model<N, P> {
         result.stock = stock;
         result.demand = demand;
         result.whole = whole;
+        result.minPriority = minPriority;
+        result.maxPriority = maxPriority;
         return result;
     }
 
